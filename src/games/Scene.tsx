@@ -373,7 +373,7 @@ function Board({ w, cover, cue, streak }: { w: World; cover: boolean; cue: numbe
             <g key={i} transform={`translate(${x} ${y})`}>
               <circle
                 r={26}
-                fill={w.trail.at(-1) === i ? '#60e9c1' : '#293169'}
+                fill={w.trail[w.trail.length - 1] === i ? '#60e9c1' : '#293169'}
                 stroke="#c4cdff"
                 strokeWidth="3"
                 className="arc-glow"

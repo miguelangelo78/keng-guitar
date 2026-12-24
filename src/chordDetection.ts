@@ -29,7 +29,7 @@ function spectrum(input: Float32Array, rate: number) {
 }
 
 const voicings = (Object.keys(chords) as Chord[])
-  .filter((key) => key !== 'A+D' && !Object.hasOwn(powerChords, key))
+  .filter((key) => key !== 'A+D' && !Object.prototype.hasOwnProperty.call(powerChords, key))
   .map((key) => {
     const { tones } = chords[key]
     return { key, tones, classes: new Set(tones.map((t) => t.midi % 12)).size }

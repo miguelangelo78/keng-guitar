@@ -17,6 +17,12 @@ npm run dev -- --host 127.0.0.1
 
 Open the printed URL in a modern browser with Web Audio support. Microphone access requires a trusted page such as localhost or HTTPS. A phone viewing a laptop's plain HTTP network address will usually be unable to use the microphone.
 
+## On a TV
+
+Open the site in a browser with Web Audio. In landscape, the practice screen adjusts to the available height, including the finger guide, controls and live feedback. **Focus mode** enlarges the scrolling strings. The lesson library and longer guides still scroll.
+
+Use **Play along** and check **Guitar on** and the speaker volume for audible lessons. Enabling the mic starts with **Guitar off** to prevent the speakers from scoring their own notes. With headphones connected, select **Guitar off** to turn the guide on. **Wait for me** has no backing track. Select **Hear note** or **Hear strum** to pause and hear the current target, then press **Play** to continue.
+
 ## Your first practice
 
 1. Preview with the mic off. During scored practice, the melody defaults to muted. If you wear headphones you can enable **Guide through headphones** for the current mic session. Open **Tuner**, enable the microphone, and pluck the thickest string. Work toward the thinnest string in order E2, A2, D3, G3, B3, E4. Select the target manually if the automatic choice jumps between strings.
@@ -130,6 +136,7 @@ npm run test:wait
 npm run test:songs
 npm run test:games
 npm run test:locale
+npm run test:tv
 ```
 
 The browser suites use installed Google Chrome and expect the app at http://127.0.0.1:5173/. They test speaker leakage, scoring, looping, seeking, self-paced practice, chord changes, song pagination, layered playback, rapid strums, song tempo, game controls, level progression, Thai and English navigation and saved progress with synthetic microphone input in isolated profiles. No actual mic permission is requested.

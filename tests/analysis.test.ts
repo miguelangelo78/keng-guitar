@@ -1,6 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Detector, judge, noteWindow, timing, matchesPlayback, stats, type Marks } from '../src/analysis'
+import {
+  Detector,
+  judge,
+  targetIndex,
+  noteWindow,
+  timing,
+  matchesPlayback,
+  stats,
+  type Marks,
+} from '../src/analysis'
 import { hz, lessons, tuning, nearestString } from '../src/music'
 
 function waveform(midi: number, rate: number, noise = 0.003, amplitude = 0.18) {
@@ -184,5 +193,19 @@ test('a bass-light mic still distinguishes A2 and B2 from true higher octaves', 
       attacks.map((a) => Math.round(a.midi)),
       [midi],
     )
+  }
+})
+
+test('the scrolling guide selects the same target as the scoring windows', () => {
+  for (const song of lessons) {
+    for (const [i, note] of song.notes.entries()) {
+      const tolerance = (note.chord ? song.stepsPerPulse : 1) * 45
+      const { start } = noteWindow(song.notes, i, tolerance)
+      assert.equal(targetIndex(song, start, tolerance, false), i)
+      assert.equal(targetIndex(song, start - 0.00001, tolerance, false), Math.max(0, i - 1))
+      assert.equal(targetIndex(song, note.beat, tolerance, false), i)
+    }
+    assert.equal(targetIndex(song, song.beats, 45, true), song.notes.length)
+    assert.equal(targetIndex(song, song.beats, 45, false), song.notes.length - 1)
   }
 })

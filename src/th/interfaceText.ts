@@ -1,4 +1,7 @@
 export const interfaceText: Record<string, string> = {
+  'Lesson guitar': 'เสียงกีตาร์บทเรียน',
+  'Guitar on': 'เปิดเสียงกีตาร์',
+  'Guitar off': 'ปิดเสียงกีตาร์',
   Mic: 'ไมค์',
   Settings: 'ตั้งค่า',
   Close: 'ปิด',

@@ -2,7 +2,7 @@ import { useText } from './locale'
 import { arrow } from './rhythm'
 import { useState } from 'react'
 import { Repeat2 } from 'lucide-react'
-import { type Lesson, noteLabel, type Section, strings } from './music'
+import { type Lesson, noteAt, noteLabel, type Section, strings } from './music'
 import { formatTime } from './TrackOverview'
 
 export function LoopEditor({
@@ -30,10 +30,7 @@ export function LoopEditor({
 
   const { notes } = song
   const max = notes.length - 1
-  const cursor = Math.max(
-    0,
-    notes.findLastIndex((n) => n.beat <= position),
-  )
+  const cursor = noteAt(song, position)
   const [stop, onStop] = useState(stopOnPerfect)
   const [first, start] = useState(range?.first ?? cursor)
   const [last, end] = useState(range?.last ?? Math.min(max, cursor + 7))

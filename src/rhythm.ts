@@ -26,7 +26,7 @@ export function strumPattern(harmony: Note[], meter: number, groove: Groove) {
       stroke: n.beat % 2 === 0 || n.length > 1 ? 'D' : 'd',
     }))
   const step = meter === 6 ? 1 : 0.5
-  const end = harmony.at(-1)!.beat + harmony.at(-1)!.length
+  const end = harmony[harmony.length - 1].beat + harmony[harmony.length - 1].length
   const strokes: Note[] = []
   for (const change of harmony) {
     const bar = Math.floor(change.beat / meter)
@@ -39,7 +39,7 @@ export function strumPattern(harmony: Note[], meter: number, groove: Groove) {
       // Every written change gets a downstroke, even on a held beat.
       const stroke = beat === change.beat ? 'D' : symbol
       if (stroke === '-') continue
-      const previous = strokes.at(-1)
+      const previous = strokes[strokes.length - 1]
       if (previous && previous.beat >= change.beat) previous.length = beat - previous.beat
       strokes.push({ ...change, beat, length: stop - beat, stroke: stroke as Stroke })
       // Let the resolution breathe over the last two beats.

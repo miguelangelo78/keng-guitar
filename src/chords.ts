@@ -29,7 +29,7 @@ function shape(name: string, frets: string, fingering: string, tip: string) {
       {
         finger,
         fret: held[0].fret,
-        strings: held.length > 1 ? top + '–' + strings[held.at(-1)!.row] : top,
+        strings: held.length > 1 ? top + '–' + strings[held[held.length - 1].row] : top,
         barre: held.length > 1,
       },
     ]

@@ -1,8 +1,11 @@
 import { useText } from './locale'
 import { arrow } from './rhythm'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import type { Studio } from './audio'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   Activity,
+  Headphones,
+  Guitar,
   Music2,
   ArrowUpRight,
   BookOpen,
@@ -39,12 +42,16 @@ import {
   type Lesson,
   type Note,
 } from './music'
-import { noteWindow, stats, type Marks } from './analysis'
+import { noteWindow, targetIndex, stats, type Marks } from './analysis'
 
 import { TrackOverview } from './TrackOverview'
 export const number = (n: number) => String(n).padStart(2, '0')
 const styleColor = (c: string) => ({ '--color': c }) as CSSProperties
 type StageProps = {
+  clock: Studio
+  guideOn: boolean
+  toggleGuide: () => void
+  hearTarget: () => void
   source: Lesson
   selfPaced: boolean
   changeMode: (enabled: boolean) => void
@@ -76,6 +83,25 @@ type StageProps = {
   seek: (n: number) => void
 }
 
+type HighwayProps = Pick<
+  StageProps,
+  | 'lesson'
+  | 'beat'
+  | 'passes'
+  | 'marks'
+  | 'selfPaced'
+  | 'playing'
+  | 'range'
+  | 'tolerance'
+  | 'retries'
+  | 'count'
+  | 'clock'
+> & {
+  seconds: number
+  startTime: number
+  highlighted: number
+}
+
 const slideEasing = 'cubic-bezier(0.32, 0, 0.48, 1)'
 const slideDuration = (beats: number) => Math.min(740, 195 + 225 * Math.sqrt(beats))
 
@@ -83,7 +109,7 @@ const slideDuration = (beats: number) => Math.min(740, 195 + 225 * Math.sqrt(bea
 // of React renders and microphone analysis. Each hit adds its own displacement
 // so the previous slide keeps its velocity when another hit arrives mid-slide.
 function useStepSlide(
-  { lesson, beat, passes: { done: pass }, marks, selfPaced, playing }: StageProps,
+  { lesson, beat, passes: { done: pass }, marks, selfPaced, playing }: HighwayProps,
   unit: number,
 ) {
   const grid = useRef<HTMLDivElement>(null)
@@ -102,9 +128,10 @@ function useStepSlide(
       last.unit !== unit ||
       !(wrapped || (beat > last.beat && marks[noteAt(lesson, last.beat)] === 'hit'))
     ) {
-      for (const layer of layers) layer.getAnimations().forEach((animation) => animation.cancel())
+      for (const layer of layers) layer.getAnimations?.().forEach((animation) => animation.cancel())
       return
     }
+    if (!layers[0].animate) return
     const distance = beat - last.beat + (wrapped ? lesson.beats : 0)
     const duration = slideDuration(distance)
     for (const layer of layers) {
@@ -121,7 +148,11 @@ function useStepSlide(
   return { grid, notes }
 }
 
-function Highway(props: StageProps) {
+// Each timed strip spans a few extra beats. Let the compositor move both
+// layers while React handles changes to the score and the highlighted target.
+const chunk = 3
+const canAnimate = typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function'
+const Highway = memo(function Highway(props: HighwayProps) {
   const tr = useText()
 
   const { lesson, beat, marks, count, tolerance, range, selfPaced, passes } = props
@@ -136,6 +167,20 @@ function Highway(props: StageProps) {
   const unit = Math.max(lesson.groove && lesson.meter !== 6 ? 108 : 80, width / 9.65)
   const start = Math.max(46, width * 0.112)
   const { grid, notes } = useStepSlide(props, unit)
+  const { clock, seconds, startTime, playing } = props
+  const timed = playing && !selfPaced && canAnimate
+  useLayoutEffect(() => {
+    if (!timed) return
+    const offset = (clock.now - startTime) / seconds - beat
+    const distance = chunk + 2
+    const animations = [grid.current!, notes.current!].map((layer) =>
+      layer.animate(
+        [offset, offset + distance].map((b) => ({ transform: 'translate3d(' + -b * unit + 'px,0,0)' })),
+        { duration: distance * seconds * 1000, fill: 'both', easing: 'linear' },
+      ),
+    )
+    return () => animations.forEach((a) => a.cancel())
+  }, [timed, beat, unit, clock, startTime, seconds, grid, notes])
   // Keep the completed copy to the left so its last hit can slide offscreen.
   const cycle = selfPaced && range ? Math.min(passes.done, 2) : 0
   const target = beat + cycle * lesson.beats
@@ -143,10 +188,14 @@ function Highway(props: StageProps) {
   // Keep outgoing beats mounted until even overlapping slides have passed.
   const leftEdge = selfPaced ? -12 * unit : 0
   const strumming = lesson.notes.some((n) => n.chord)
-  const copies = range ? Math.ceil(width / unit / lesson.beats) + 1 + cycle : 1
-  const visible = Array.from({ length: copies }, (_, copy) =>
-    lesson.notes.map((n) => (copy ? { ...n, beat: n.beat + copy * lesson.beats } : n)),
-  ).flat()
+  const rightEdge = width + (timed ? (chunk + 1) * unit : 0)
+  const copies = range ? Math.ceil(rightEdge / unit / lesson.beats) + 1 + cycle : 1
+  const visible =
+    copies === 1
+      ? lesson.notes
+      : Array.from({ length: copies }, (_, copy) =>
+          copy ? lesson.notes.map((n) => ({ ...n, beat: n.beat + copy * lesson.beats })) : lesson.notes,
+        ).flat()
   const linesPerCopy = Math.ceil(lesson.beats)
   return (
     <div className={'highway' + (strumming ? ' strumming' : '')} aria-label={tr('Guitar tablature')}>
@@ -157,7 +206,7 @@ function Highway(props: StageProps) {
               const copy = Math.floor(i / linesPerCopy)
               const local = i % linesPerCopy
               const left = x(copy * lesson.beats + local)
-              if (left <= leftEdge || left >= width) return null
+              if (left <= leftEdge || left >= rightEdge) return null
               const bar = (local - (lesson.pickup ?? 0)) / (lesson.meter ?? 4)
               const measure = Number.isInteger(bar) && copy < copies
               return (
@@ -180,11 +229,13 @@ function Highway(props: StageProps) {
           <div className="slide-layer" ref={notes}>
             {visible.map((n, i) => {
               const left = x(n.beat)
-              if (left + n.length * unit < leftEdge || left > width + 30) return null
+              if (left + n.length * unit < leftEdge || left > rightEdge + 30) return null
               const index = i - cycle * lesson.notes.length
               const mark = index < 0 ? 'hit' : marks[index]
               const window = noteWindow(visible, i, tolerance)
-              const active = target >= window.start && target < window.end
+              const active = selfPaced
+                ? target >= window.start && target < window.end
+                : i === props.highlighted
               const highlight = active && !mark && (
                 <div
                   key={props.retries}
@@ -258,7 +309,49 @@ function Highway(props: StageProps) {
       {count > 0 && <div className="count">{count}</div>}
     </div>
   )
+})
+
+function Track(p: StageProps) {
+  const {
+    lesson,
+    beat,
+    passes,
+    marks,
+    selfPaced,
+    playing,
+    range,
+    tolerance,
+    retries,
+    count,
+    clock,
+    speed,
+  } = p
+  const timed = playing && !selfPaced && canAnimate
+  const anchor = timed ? Math.floor(beat / chunk) * chunk : beat
+  const index = targetIndex(lesson, beat, tolerance, !!range)
+  const wrapped = index === lesson.notes.length
+  const window = noteWindow(lesson.notes, wrapped ? 0 : index, tolerance)
+  const highlighted = wrapped ? index : beat >= window.start && beat < window.end ? index : -1
+  return (
+    <Highway
+      lesson={lesson}
+      beat={anchor}
+      passes={passes}
+      marks={marks}
+      selfPaced={selfPaced}
+      playing={playing}
+      range={range}
+      tolerance={tolerance}
+      retries={retries}
+      count={count}
+      clock={clock}
+      startTime={clock.startTime}
+      seconds={lesson.secondsPerStep / speed}
+      highlighted={highlighted}
+    />
+  )
 }
+
 function feedbackClass(message: string) {
   return message.startsWith('Correct') ? 'good' : message ? 'bad' : ''
 }
@@ -275,7 +368,12 @@ export function Stage(p: StageProps) {
   const Volume = p.volume === 0 ? VolumeX : p.volume < 0.5 ? Volume1 : Volume2
   return (
     <div
-      className={'stage card' + (p.selfPaced ? ' self-paced' : '') + (hint === 'bad' ? ' retry' : '')}
+      className={
+        'stage card' +
+        (p.range ? ' looping' : '') +
+        (p.selfPaced ? ' self-paced' : '') +
+        (hint === 'bad' ? ' retry' : '')
+      }
     >
       <div className="banner">
         <Landscape />
@@ -312,7 +410,7 @@ export function Stage(p: StageProps) {
           {tr('Wait for me')}
         </button>
       </div>
-      <Highway {...p} />
+      <Track {...p} />
       {p.selfPaced && (
         <div className="step-hint" role="status">
           <b>{tr(actionLabel(target))}</b>
@@ -466,6 +564,27 @@ export function Stage(p: StageProps) {
             </button>
           </div>
           <div className="control-side right">
+            {p.selfPaced ? (
+              <button
+                className="sound-toggle"
+                title={tr(target.chord ? 'Hear strum' : 'Hear note')}
+                onClick={p.hearTarget}
+              >
+                <Guitar size={17} />
+                <span>{tr(target.chord ? 'Hear strum' : 'Hear note')}</span>
+              </button>
+            ) : (
+              <button
+                className="sound-toggle"
+                aria-pressed={p.guideOn}
+                onClick={p.toggleGuide}
+                aria-label={tr(p.mic ? 'Guide through headphones' : 'Lesson guitar')}
+                title={tr(p.mic ? 'Guide through headphones' : 'Lesson guitar')}
+              >
+                {p.mic ? <Headphones size={17} /> : <Guitar size={17} />}
+                <span>{tr(p.guideOn ? 'Guitar on' : 'Guitar off')}</span>
+              </button>
+            )}
             <button
               aria-label={tr(p.volume ? 'Mute' : 'Unmute')}
               title={tr(p.volume ? 'Mute' : 'Unmute')}

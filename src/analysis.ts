@@ -1,5 +1,5 @@
 import { OverlapDetector } from './overlap'
-import { midiFromHz, type Note, type Chord } from './music'
+import { midiFromHz, noteAt, type Lesson, type Note, type Chord } from './music'
 
 export type Reading = {
   frequency: number
@@ -180,6 +180,17 @@ export function noteWindow(notes: Note[], index: number, percent: number) {
     start: Math.max(center - percent / 100, (previous + center) / 2),
     end: Math.min(center + percent / 100, (next + center) / 2),
   }
+}
+
+// A window cannot start before the midpoint of the previous note. Only
+// the next note can have started early, even at the most forgiving setting.
+export function targetIndex(song: Lesson, beat: number, tolerance: number, loop: boolean) {
+  const i = noteAt(song, beat)
+  const next = song.notes[i + 1]
+  if (next) return noteWindow(song.notes, i + 1, tolerance).start <= beat ? i + 1 : i
+  if (loop && beat >= song.beats - Math.min(song.notes[i].length / 2, tolerance / 100))
+    return song.notes.length
+  return i
 }
 
 export function matchesTarget(target: Note, played: number | Chord) {

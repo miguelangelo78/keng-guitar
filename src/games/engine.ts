@@ -428,7 +428,7 @@ export function getOptions(r: Run): Option[] {
       return t === null ? [] : [pick(t, 'On the beat', 0)]
     }
     case 'stars': {
-      const last = w.trail.at(-1)!
+      const last = w.trail[w.trail.length - 1]!
       return w.edges.flatMap(([a, b]) => {
         if ((a !== last && b !== last) || used(w, a, b)) return []
         const next = last === a ? b : a
@@ -533,8 +533,12 @@ function advanceRoom(r: Run, w: Deep) {
     w.routes = ['Den', shuffle<Route>(r, ['Elite', 'Spring', 'Shrine'])[0]]
   }
 }
+// Runs contain only serializable game state, including in saved games.
+function copyRun(run: Run): Run {
+  return typeof structuredClone === 'function' ? structuredClone(run) : JSON.parse(JSON.stringify(run))
+}
 export function choosePath(r: Run, index: number): Run {
-  const s = structuredClone(r),
+  const s = copyRun(r),
     w = s.world
   if (w.kind !== 'deep' || s.outcome) return r
   if (w.phase === 'loot') {
@@ -595,7 +599,7 @@ function cascade(w: Extract<World, { kind: 'gems' }>) {
   return count
 }
 export function utility(r: Run): Run {
-  const s = structuredClone(r),
+  const s = copyRun(r),
     w = s.world
   if (s.outcome) return r
   if (w.kind === 'signal' && w.history.length) {
@@ -631,7 +635,7 @@ export function resolve(r: Run, tone: Tone | null): Run {
   if (r.outcome) return r
   const options = getOptions(r)
   if (!options.length && r.world.kind !== 'pulse') return r
-  const s = structuredClone(r),
+  const s = copyRun(r),
     w = s.world
   const option = options.find((o) => o.tone === tone)
   const rest = w.kind === 'pulse' && w.track[w.slot] === null
@@ -890,7 +894,7 @@ export function describe(r: Run): [string, string, string] {
       return [
         'Trace every line once',
         w.trail.length - 1 + ' / ' + w.edges.length + ' lines',
-        'Star ' + (w.trail.at(-1)! + 1),
+        'Star ' + (w.trail[w.trail.length - 1]! + 1),
       ]
     case 'siege':
       return [

@@ -1,6 +1,6 @@
 import { LanguageProvider, LanguageButton, useText } from './locale'
 import { appName } from './brand'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   AudioLines,
@@ -21,7 +21,16 @@ import { LoopEditor } from './LoopEditor'
 import { Games } from './games/Games'
 import { Studio } from './audio'
 import { chordGrace } from './chordDetection'
-import { judge, matchesTarget, noteWindow, timing, stats, type Marks, type Reading } from './analysis'
+import {
+  judge,
+  matchesTarget,
+  noteWindow,
+  targetIndex,
+  timing,
+  stats,
+  type Marks,
+  type Reading,
+} from './analysis'
 import { Stage, Feedback, Guide, number } from './Practice'
 import { Instructions, Library, Tuner } from './Library'
 
@@ -46,6 +55,22 @@ function save(key: string, value: unknown) {
 function App() {
   const tr = useText()
 
+  const app = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    // Work in layout pixels so 720p and 4K TV browsers get the same readable
+    // proportions. Recalculate if browser chrome or the viewport changes.
+    const resize = () => {
+      const root = app.current!
+      const height = window.innerHeight
+      const width = document.documentElement.clientWidth
+      const scale = CSS.supports('zoom', '1') ? Math.min(width / 1220, height / 800) : 1
+      root.style.setProperty('--practice-scale', String(scale))
+      root.style.setProperty('--practice-height', Math.floor(height / scale) + 'px')
+    }
+    resize()
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [])
   const [page, showPage] = useState<Page>('Practice')
   const [modal, show] = useState<Modal | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -86,6 +111,7 @@ function App() {
   const lastHeard = useRef(0)
   const seconds = song.secondsPerStep / speed
   const tolerance = timingPercent * (strumming ? song.stepsPerPulse : 1)
+  const schedule = useRef(() => {})
   const frame = useRef(() => {})
   const active = useRef(false)
   const started = useRef(0)
@@ -108,6 +134,8 @@ function App() {
   }
 
   function pause() {
+    if (active.current && !selfPaced)
+      move(Math.min(song.beats, (studio.now - studio.startTime) / seconds))
     active.current = false
     run(false)
     studio.silence()
@@ -353,6 +381,25 @@ function App() {
       show('results')
     }
   }
+  // Sound has its own lookahead, independent of TV browser frame rates.
+  schedule.current = () => {
+    if (!active.current || selfPaced || !playing) return
+    const couldFinish =
+      mic && stopOnPerfect && !marks.some((mark) => mark === 'miss' || mark === 'wrong')
+    studio.schedule(
+      song,
+      seconds,
+      mic ? headphoneGuide : guide,
+      click,
+      loop && !couldFinish,
+      includeLead,
+    )
+  }
+  useEffect(() => {
+    if (!playing || selfPaced) return
+    const id = window.setInterval(() => schedule.current(), 50)
+    return () => window.clearInterval(id)
+  }, [playing, selfPaced])
   frame.current = () => {
     if (page === 'Games') return
     const now = studio.now
@@ -425,18 +472,12 @@ function App() {
       return
     }
     const at = (now - studio.startTime) / seconds
-    const couldFinish =
-      mic && stopOnPerfect && !marks.some((mark) => mark === 'miss' || mark === 'wrong')
-    studio.schedule(
-      song,
-      seconds,
-      mic ? headphoneGuide : guide,
-      click,
-      loop && !couldFinish,
-      includeLead,
-    )
-    move(Math.min(at, song.beats))
-    const updated = marks.slice()
+    // Keep sampling and scoring every frame. The scrolling strips track the
+    // audio clock directly, so the rest of the UI only needs periodic updates.
+    const boundary = targetIndex(song, at, tolerance, loop) !== targetIndex(song, beat, tolerance, loop)
+    if ((at - beat) * seconds >= 0.05 || boundary || (beat < 0 && at >= 0))
+      move(Math.min(at, song.beats))
+    const updated = mic ? marks.slice() : marks
     let completingLastTarget = false
     if (mic) {
       const old = stats(marks).total
@@ -454,7 +495,7 @@ function App() {
       }
       // Early attacks during a continuous repeat belong to the upcoming
       // first note, never to a second copy of the previous note.
-      const halfGap = song.notes.at(-1)!.length / 2
+      const halfGap = song.notes[song.notes.length - 1].length / 2
       const early = Math.min(halfGap, tolerance / 100)
       const carry = loop && played !== undefined && judgedAt >= song.beats - early
       const i = judge(song.notes, updated, judgedAt, tolerance, carry ? undefined : played)
@@ -473,22 +514,23 @@ function App() {
     if (at >= song.beats && !completingLastTarget) finish(updated)
   }
   useEffect(() => {
+    if (!playing && !(mic && (page === 'Practice' || page === 'Tuner') && !modal)) return
     let id = 0
     function update() {
       frame.current()
       id = requestAnimationFrame(update)
     }
-    update()
+    id = requestAnimationFrame(update)
     const hide = () => {
-      if (document.hidden) pause()
+      if (document.hidden && playing) pause()
     }
     document.addEventListener('visibilitychange', hide)
     return () => {
       cancelAnimationFrame(id)
       document.removeEventListener('visibilitychange', hide)
-      studio.disconnect()
     }
-  }, [])
+  }, [page, mic, playing, modal, selfPaced, seconds, song])
+  useEffect(() => () => studio.disconnect(), [])
   useEffect(() => {
     if (modal) dialog.current?.showModal()
     else dialog.current?.close()
@@ -511,19 +553,24 @@ function App() {
     window.addEventListener('keydown', handle)
     return () => window.removeEventListener('keydown', handle)
   })
-  const current = selfPaced
-    ? song.notes[noteAt(song, beat)]
-    : loop && beat >= song.beats - Math.min(song.notes.at(-1)!.length / 2, tolerance / 100)
-      ? song.notes[0]
-      : (song.notes.findLast((_, i) => noteWindow(song.notes, i, tolerance).start <= beat) ??
-        song.notes[0])
-  const next = song.notes[song.notes.indexOf(current) + 1] ?? (loop ? song.notes[0] : undefined)
+  const currentIndex = selfPaced
+    ? noteAt(song, beat)
+    : targetIndex(song, beat, tolerance, loop) % song.notes.length
+  const current = song.notes[currentIndex]
+  const next = song.notes[currentIndex + 1] ?? (loop ? song.notes[0] : undefined)
   const toggleGuide = () => {
     setGuide(!guide)
     save('guide', !guide)
   }
   return (
-    <div className={focus ? 'app focus' : 'app'}>
+    <div
+      ref={app}
+      className={
+        'app' +
+        (focus ? ' focus' : '') +
+        (page === 'Practice' ? ' practice' : page === 'Tuner' ? ' tuning' : '')
+      }
+    >
       <header>
         <div className="topbar">
           <button className="brand" onClick={() => navigate('Practice')}>
@@ -561,6 +608,25 @@ function App() {
         {page === 'Practice' ? (
           <>
             <Stage
+              clock={studio}
+              guideOn={mic ? headphoneGuide : guide}
+              toggleGuide={() => {
+                const enabled = !(mic ? headphoneGuide : guide)
+                if (mic) setHeadphoneGuide(enabled)
+                else toggleGuide()
+                if (enabled && !volume) changeVolume(0.7)
+                if (active.current) {
+                  const position = (studio.now - studio.startTime) / seconds
+                  studio.begin(position, seconds, song)
+                  studio.schedule(song, seconds, enabled, click, loop, includeLead)
+                  move(position)
+                }
+              }}
+              hearTarget={() => {
+                pause()
+                if (current.chord) void playChord(current.chord)
+                else void playNote(current.midi, current.row)
+              }}
               source={source}
               selfPaced={selfPaced}
               changeMode={changeMode}
@@ -593,7 +659,11 @@ function App() {
               setVolume={changeVolume}
               setSpeed={(v) => {
                 setSpeed(v)
-                if (playing) studio.begin(beat, song.secondsPerStep / v, song)
+                if (playing) {
+                  const position = (studio.now - studio.startTime) / seconds
+                  studio.begin(position, song.secondsPerStep / v, song)
+                  move(position)
+                }
               }}
               seek={seek}
             />

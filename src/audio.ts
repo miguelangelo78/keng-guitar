@@ -4,12 +4,6 @@ import { chords, tonesFor, type Chord, type Lesson, type Note } from './music'
 import { StrumDetector } from './chordDetection'
 import { renderClick, renderString, sampleRate } from './guitar'
 
-function bufferFor(samples: Float32Array) {
-  const buffer = new AudioBuffer({ numberOfChannels: 1, length: samples.length, sampleRate })
-  buffer.getChannelData(0).set(samples)
-  return buffer
-}
-
 function voiceKey(midi: number, row: number, variation: number) {
   return [midi, row, variation].join('/')
 }
@@ -31,7 +25,22 @@ export class Studio {
   private chordSamples = new Float32Array(16384)
   private wrapped = false
   private voices = new Map<AudioBufferSourceNode, GainNode>()
-  private bank = new Map<string, AudioBuffer>()
+  private bank = new Map<string, AudioBuffer | Float32Array>()
+
+  // Keep worker output as samples until the first playback gesture creates
+  // the context. This also works on TVs without a standalone AudioBuffer constructor.
+  private buffer(key: string, render: () => Float32Array) {
+    const cached = this.bank.get(key)
+    if (cached && !(cached instanceof Float32Array)) return cached
+    const samples = cached ?? render()
+    const buffer = this.context!.createBuffer(1, samples.length, sampleRate)
+    buffer.getChannelData(0).set(samples)
+    this.bank.set(key, buffer)
+    return buffer
+  }
+  private stringBuffer(midi: number, row: number, variation: number) {
+    return this.buffer(voiceKey(midi, row, variation), () => renderString(midi, row, variation))
+  }
   private request = 0
   private nextBeat = 0
   private nextNote = 0
@@ -51,9 +60,16 @@ export class Studio {
         }
       })
     if (!jobs.size || typeof Worker === 'undefined') return
-    const worker = new Worker(new URL('./guitar.worker.ts', import.meta.url), { type: 'module' })
+    let worker: Worker
+    try {
+      worker = new Worker(new URL('./guitar.worker.ts', import.meta.url), { type: 'module' })
+    } catch {
+      // Some embedded browsers disable workers. pluck() fills the cache on demand.
+      return
+    }
+    worker.onerror = () => worker.terminate()
     worker.onmessage = ({ data: { key, samples } }) => {
-      this.bank.set(key, bufferFor(samples))
+      if (!this.bank.has(key)) this.bank.set(key, samples)
       jobs.delete(key)
       if (!jobs.size) worker.terminate()
     }
@@ -72,7 +88,25 @@ export class Studio {
       this.guitar.connect(this.master)
     }
     this.volume(volume)
-    await this.context.resume()
+    // A blocked audio output can leave resume() pending indefinitely on a TV.
+    if (this.context.state !== 'running') {
+      let timer = 0
+      try {
+        await Promise.race([
+          this.context.resume(),
+          new Promise<never>((_, reject) => {
+            timer = window.setTimeout(
+              () => reject(new Error('Please enable audio playback in this browser.')),
+              3500,
+            )
+          }),
+        ])
+      } finally {
+        window.clearTimeout(timer)
+      }
+    }
+    if (this.context.state !== 'running')
+      throw new Error('Please enable audio playback in this browser.')
   }
   volume(value: number) {
     this.master?.gain.setTargetAtTime(value, this.now, 0.01)
@@ -214,10 +248,8 @@ export class Studio {
     voice.stop(end)
   }
   pluck(midi: number, row: number, at = this.now, duration = 3, variation = 0, level = 1) {
-    const key = voiceKey(midi, row, variation)
-    if (!this.bank.has(key)) this.bank.set(key, bufferFor(renderString(midi, row, variation)))
     this.playBuffer(
-      this.bank.get(key)!,
+      this.stringBuffer(midi, row, variation),
       at,
       level,
       duration,
@@ -238,10 +270,7 @@ export class Studio {
     const gap = paired ? 0 : spread
     // Fill missing buffers before starting so first-time synthesis doesn't
     // change the spacing of the individual strings.
-    for (const { midi, row } of tones) {
-      const key = voiceKey(midi, row, variation)
-      if (!this.bank.has(key)) this.bank.set(key, bufferFor(renderString(midi, row, variation)))
-    }
+    for (const { midi, row } of tones) this.stringBuffer(midi, row, variation)
     const start = Math.max(at, this.now)
     tones.forEach(({ midi, row }, i) =>
       this.pluck(
@@ -274,8 +303,11 @@ export class Studio {
   }
   private click(at: number, accent: boolean) {
     const key = accent ? 'accent' : 'click'
-    if (!this.bank.has(key)) this.bank.set(key, bufferFor(renderClick(accent)))
-    this.playBuffer(this.bank.get(key)!, at, 0.68)
+    this.playBuffer(
+      this.buffer(key, () => renderClick(accent)),
+      at,
+      0.68,
+    )
   }
   begin(beat: number, seconds: number, song: Lesson) {
     this.silence()
@@ -305,11 +337,11 @@ export class Studio {
     loop = false,
     includeLead = true,
   ) {
-    const ahead = (this.now + 0.15 - this.startTime) / seconds
+    const ahead = (this.now + 0.32 - this.startTime) / seconds
     while (this.nextBeat <= ahead && this.nextBeat < song.beats) {
       const beat = this.nextBeat++,
         at = this.startTime + beat * seconds
-      if (((click && beat % song.stepsPerPulse === 0) || beat < 0) && at > this.now - 0.04)
+      if (((click && beat % song.stepsPerPulse === 0) || beat < 0) && at > this.now - 0.12)
         this.click(
           Math.max(at, this.now),
           (beat - (beat < 0 ? 0 : (song.pickup ?? 0))) % (song.meter ?? 4) === 0,
@@ -319,13 +351,13 @@ export class Studio {
       const index = this.nextNote++
       const n = song.notes[index],
         at = this.startTime + n.beat * seconds
-      if (guide && at > this.now - 0.05) this.playEvent(n, index, at, seconds, song)
+      if (guide && at > this.now - 0.12) this.playEvent(n, index, at, seconds, song)
     }
     // Only the strums are scored. Both guitar parts share this clock and
     // the same speaker isolation rules, including at loop boundaries.
     const lead = (i: number, at: number) => {
       const n = song.backing[i]
-      if (guide && includeLead && at > this.now - 0.05)
+      if (guide && includeLead && at > this.now - 0.12)
         this.pluck(n.midi, n.row, at, n.length * seconds, i % 3, 0.6)
     }
     while (this.nextLead < song.backing.length && song.backing[this.nextLead].beat <= ahead) {

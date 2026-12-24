@@ -28,7 +28,7 @@ const messages: Record<string, string> = {
   'Effects could not load. Reload to try again.': 'โหลดเอฟเฟกต์ไม่ได้ โปรดโหลดหน้าใหม่',
 }
 function word(s: string) {
-  return Object.hasOwn(messages, s) ? messages[s] : s
+  return Object.prototype.hasOwnProperty.call(messages, s) ? messages[s] : s
 }
 
 // Display-only labels composed by the exercise and game engines.
@@ -102,7 +102,7 @@ const units: Record<string, string> = {
 const prefix = new RegExp('^(' + Object.keys(prefixes).join('|') + ') (.+)$')
 const unit = new RegExp('^([+−-]?\\d+(?: / \\d+)?) (' + Object.keys(units).join('|') + ')$')
 function phrase(s: string): string {
-  if (Object.hasOwn(messages, s)) return messages[s]
+  if (Object.prototype.hasOwnProperty.call(messages, s)) return messages[s]
   if (/^\d+(?:\.\d+)?s$/.test(s)) return s.slice(0, -1) + ' วิ'
   if (!/[a-zA-Z]{2}/.test(s)) return s
   const marked = s.match(/^(.+) (hit|miss|wrong)$/)

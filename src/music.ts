@@ -80,7 +80,7 @@ function lesson(info: LessonInfo) {
     .split(/\s+/)
     .map((token) => {
       const [digits, duration] = token.split('/')
-      const chord = Object.hasOwn(chords, digits) ? (digits as Chord) : undefined
+      const chord = Object.prototype.hasOwnProperty.call(chords, digits) ? (digits as Chord) : undefined
       const bass = chord && chords[chord].tones[0]
       const row = bass?.row ?? +digits[0] - 1,
         fret = bass?.fret ?? +digits.slice(1)
@@ -325,7 +325,10 @@ export const lessons: Lesson[] = [
   }),
   ...songs.map(lesson),
   ...Object.keys(chords)
-    .filter((k): k is ShapeName => k !== 'A+D' && k !== 'Em' && !Object.hasOwn(powerChords, k))
+    .filter(
+      (k): k is ShapeName =>
+        k !== 'A+D' && k !== 'Em' && !Object.prototype.hasOwnProperty.call(powerChords, k),
+    )
     .map(chordLesson),
   // Append tracks to preserve lesson numbers and saved scores.
   ...songbook.map(lesson),
@@ -368,8 +371,12 @@ export function sectionOf(song: Lesson, range: Section | null): Lesson {
 
 // In untimed practice, selecting any part of a held note goes to its onset.
 export function noteAt(song: Lesson, beat: number) {
-  return Math.max(
-    0,
-    song.notes.findLastIndex((note) => note.beat <= beat),
-  )
+  let low = 0,
+    high = song.notes.length
+  while (low < high) {
+    const mid = (low + high) >>> 1
+    if (song.notes[mid].beat <= beat) low = mid + 1
+    else high = mid
+  }
+  return Math.max(0, low - 1)
 }
