@@ -1,3 +1,4 @@
+import { useText } from './locale'
 import { memo, useState, type CSSProperties } from 'react'
 import { colors, strings, noteAt, noteLabel, tonesFor, type Section, type Lesson } from './music'
 
@@ -49,6 +50,8 @@ export function TrackOverview({
   selfPaced: boolean
   slide?: string
 }) {
+  const tr = useText()
+
   const [hover, point] = useState<number | null>(null)
   const start = range ? source.notes[range.first].beat : 0
   const end = range ? source.notes[range.last].beat + source.notes[range.last].length : source.beats
@@ -84,10 +87,10 @@ export function TrackOverview({
           max={source.beats}
           step=".01"
           value={position}
-          aria-label="Song position"
-          aria-valuetext={describe(position)}
+          aria-label={tr('Song position')}
+          aria-valuetext={tr(describe(position))}
           disabled={locked}
-          title={locked ? 'Switch to Wait for me or turn off the mic to seek' : undefined}
+          title={tr(locked ? 'Switch to Wait for me or turn off the mic to seek' : undefined)}
           onKeyDown={(e) => {
             if (!selfPaced || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key))
               return
@@ -103,7 +106,7 @@ export function TrackOverview({
         />
         {hover !== null && (
           <div className="mini-tip" style={{ left: 'clamp(54px,' + percent(hover) + ',100% - 54px)' }}>
-            {describe(hover)}
+            {tr(describe(hover))}
           </div>
         )}
       </div>

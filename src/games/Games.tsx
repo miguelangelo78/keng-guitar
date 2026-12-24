@@ -1,3 +1,4 @@
+import { useText } from '../locale'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   ArrowLeft,
@@ -76,8 +77,10 @@ function completed(scores: Scores, id: Game, hard: boolean) {
 const accent = (id: Game) => ({ '--accent': games[id].hue }) as CSSProperties
 const covers = Object.fromEntries(ids.map((id) => [id, start(id, 1, false, 53)])) as Record<Game, Run>
 function Stars({ count }: { count: number }) {
+  const tr = useText()
+
   return (
-    <span className="arc-stars" aria-label={count + ' of 3 stars'}>
+    <span className="arc-stars" aria-label={tr(count + ' of 3 stars')}>
       {[1, 2, 3].map((i) => (
         <Star
           key={i}
@@ -90,24 +93,28 @@ function Stars({ count }: { count: number }) {
   )
 }
 function Mode({ hard, change }: { hard: boolean; change: (v: boolean) => void }) {
+  const tr = useText()
+
   return (
     <div className="arc-mode">
       {['Guided', 'Challenge'].map((label, i) => (
         <button key={i} aria-pressed={hard === !!i} onClick={() => change(!!i)}>
-          {label}
+          {tr(label)}
         </button>
       ))}
     </div>
   )
 }
 function Info({ id }: { id: Game }) {
+  const tr = useText()
+
   return (
     <details className="arc-info">
       <summary>
         <HelpCircle size={16} />
-        How to play
+        {tr('How to play')}
       </summary>
-      <p>{games[id].rules}</p>
+      <p>{tr(games[id].rules)}</p>
     </details>
   )
 }
@@ -124,21 +131,23 @@ function CueCard({
   pressed: () => void
   number: number
 }) {
+  const tr = useText()
+
   const chord = typeof tone === 'string' ? chords[tone] : null
   return (
     <button
       disabled={!demo}
       onClick={pressed}
       className="arc-option"
-      aria-label={label + ' · ' + nameOf(tone)}
+      aria-label={tr(label + ' · ' + nameOf(tone))}
     >
       <span className="arc-option-title">
         {demo && <kbd>{number}</kbd>}
-        {label}
+        {tr(label)}
       </span>
       <strong>{nameOf(tone)}</strong>
       {chord ? (
-        <span className="arc-frets" title="Low E to high e">
+        <span className="arc-frets" title={tr('Low E to high e')}>
           {[...chord.frets].map((f, i) => (
             <b key={i} className={f === 'x' ? 'muted' : ''}>
               {f === 'x' ? '×' : f}
@@ -146,13 +155,15 @@ function CueCard({
           ))}
         </span>
       ) : (
-        <small>{fingering(tone as number).text}</small>
+        <small>{tr(fingering(tone as number).text)}</small>
       )}
     </button>
   )
 }
 
 export function Games({ studio, mic, setup, blocked, grace, timing, volume, setVolume }: Props) {
+  const tr = useText()
+
   const [audioWarning, setAudioWarning] = useState('')
   const [audio] = useState(() => new GameAudio(studio, setAudioWarning))
   const [mix, changeMix] = useState<Mix>(() => load(storage + '-mix', defaultMix))
@@ -165,10 +176,10 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
   function slider(label: string, value: number, change: (v: number) => void) {
     return (
       <label className="arc-volume">
-        {label}
+        {tr(label)}
         <input
           type="range"
-          aria-label={label}
+          aria-label={tr(label)}
           min="0"
           max="1"
           step=".01"
@@ -246,15 +257,15 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
       <details className="arc-info arc-mix">
         <summary>
           <Volume2 size={16} />
-          Sound {volume === 0 ? '· Muted' : ''}
+          {tr('Sound')} {tr(volume === 0 ? '· Muted' : '')}
         </summary>
         {slider('Master volume', volume, setVolume)}
         {game !== 'echo' && slider('Guitar', mix.guitar, (v) => adjust('guitar', v))}
         {slider('Effects', mix.effects, (v) => adjust('effects', v))}
         {slider('Music', mix.music, (v) => adjust('music', v))}
-        <p>Master volume also controls Practice. Use headphones for microphone play.</p>
+        <p>{tr('Master volume also controls Practice. Use headphones for microphone play.')}</p>
       </details>
-      {audioWarning && <p className="bad">{audioWarning}</p>}
+      {audioWarning && <p className="bad">{tr(audioWarning)}</p>}
     </>
   )
   function startSound(s: Run, preview: boolean) {
@@ -502,7 +513,7 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
       }}
     >
       <ArrowLeft size={17} />
-      {run ? 'Levels' : 'All games'}
+      {tr(run ? 'Levels' : 'All games')}
     </button>
   )
   if (!game)
@@ -510,17 +521,17 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
       <div className="arcade">
         <div className="arc-top">
           <div>
-            <h1>Games</h1>
-            <p>Play with your guitar. Clear levels and collect stars.</p>
+            <h1>{tr('Games')}</h1>
+            <p>{tr('Play with your guitar. Clear levels and collect stars.')}</p>
           </div>
           <div className="arc-stats">
             <span>
               <Award />
-              {cleared} / {ids.length * levelCount} levels
+              {cleared} / {ids.length * levelCount} {tr('levels')}
             </span>
             <span>
               <Star />
-              {totalStars} stars
+              {totalStars} {tr('stars')}
             </span>
           </div>
         </div>
@@ -529,18 +540,18 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
           <div>
             <small>
               <Swords size={16} />
-              ROGUELIKE
+              {tr('ROGUELIKE')}
             </small>
             <h2>Deepfall</h2>
-            <p>{games.deep.hook}</p>
+            <p>{tr(games.deep.hook)}</p>
             <span>
-              {saved ? 'Continue adventure' : 'Enter dungeon'} <ArrowRight size={17} />
+              {tr(saved ? 'Continue adventure' : 'Enter dungeon')} <ArrowRight size={17} />
             </span>
           </div>
         </button>
         <div className="arc-top arc-section">
           <h2>
-            Game library <span>{ids.length}</span>
+            {tr('Game library')} <span>{ids.length}</span>
           </h2>
           <Mode hard={hard} change={setHard} />
         </div>
@@ -551,13 +562,13 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
               <button key={id} style={accent(id)} onClick={() => home(id)} className="arc-cover">
                 <div className="arc-poster">
                   <Scene run={covers[id]} cover />
-                  <small>{games[id].genre}</small>
+                  <small>{tr(games[id].genre)}</small>
                 </div>
                 <div className="arc-cover-copy">
                   <h3>
                     {games[id].name} <ChevronRight size={17} />
                   </h3>
-                  <p>{games[id].skill}</p>
+                  <p>{tr(games[id].skill)}</p>
                   <div className="arc-progress">
                     {Array.from({ length: levelCount }, (_, i) => (
                       <i key={i} className={i < done ? 'filled' : ''} />
@@ -588,21 +599,23 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
             <Scene run={covers[game]} cover />
             <div className="arc-guide">
               <small>
-                {info.genre} / {info.skill}
+                {tr(info.genre)} / {tr(info.skill)}
               </small>
               <h1>{info.name}</h1>
-              <p>{info.rules}</p>
+              <p>{tr(info.rules)}</p>
               <p>
-                {hard
-                  ? 'Challenge adds tighter limits. Clear each level to unlock the next.'
-                  : game === 'pulse'
-                    ? 'Guided starts at a slower tempo.'
-                    : 'Guided waits for you. Take your time to find each note or shape.'}
+                {tr(
+                  hard
+                    ? 'Challenge adds tighter limits. Clear each level to unlock the next.'
+                    : game === 'pulse'
+                      ? 'Guided starts at a slower tempo.'
+                      : 'Guided waits for you. Take your time to find each note or shape.',
+                )}
               </p>
             </div>
           </div>
           <div className="arc-guide">
-            <h2>Choose a level</h2>
+            <h2>{tr('Choose a level')}</h2>
             <div className="arc-level-list">
               {info.levels.map((title, i) => (
                 <button
@@ -612,7 +625,7 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
                   onClick={() => setLevel(i + 1)}
                 >
                   <span>{String(i + 1).padStart(2, '0')}</span>
-                  {title}
+                  {tr(title)}
                   {i > done ? (
                     <Lock size={15} />
                   ) : (
@@ -623,31 +636,33 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
             </div>
             {game === 'deep' && saved && (
               <button className="arc-secondary" onClick={() => launch(saved)}>
-                Resume {saved.hard ? 'challenge' : 'guided'} · Depth {saved.level} · Room{' '}
-                {saved.world.kind === 'deep' && saved.world.room}
+                {tr('Resume')} {tr(saved.hard ? 'challenge' : 'guided')} {tr('· Depth')} {saved.level}{' '}
+                {tr('· Room')} {saved.world.kind === 'deep' && saved.world.room}
               </button>
             )}
             <button className="arc-primary" onClick={() => launch(start(game, level, hard))}>
               <Guitar size={19} />
-              {game === 'deep' && saved ? 'Start new run' : 'Play with guitar'}
+              {tr(game === 'deep' && saved ? 'Start new run' : 'Play with guitar')}
             </button>
             <button className="arc-secondary" onClick={() => launch(start(game, level, hard), true)}>
               <Gamepad2 size={19} />
-              Try controls · unranked
+              {tr('Try controls · unranked')}
             </button>
             <p>
-              {game === 'deep' && saved
-                ? 'A new guitar run replaces your saved descent.'
-                : best
-                  ? 'Personal best · ' + best.score + ' points'
-                  : 'Only guitar play earns stars and unlocks levels.'}
+              {tr(
+                game === 'deep' && saved
+                  ? 'A new guitar run replaces your saved descent.'
+                  : best
+                    ? 'Personal best · ' + best.score + ' points'
+                    : 'Only guitar play earns stars and unlocks levels.',
+              )}
             </p>
             {game === 'echo' && cueVolume}
             {mixer}
             {game === 'echo' && (!volume || !mix.guitar) && (
-              <p className="bad">Turn up the volume to hear the cues.</p>
+              <p className="bad">{tr('Turn up the volume to hear the cues.')}</p>
             )}
-            {message && <p className="bad">{message}</p>}
+            {message && <p className="bad">{tr(message)}</p>}
           </div>
         </div>
       </div>
@@ -688,7 +703,7 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
           {info.name}{' '}
           <span>
             {' '}
-            · {level} / {levelCount} · {info.levels[level - 1]}
+            · {level} / {levelCount} · {tr(info.levels[level - 1])}
           </span>
         </div>
         <button
@@ -701,7 +716,7 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
           disabled={!!run.outcome && !reviewing}
         >
           <Pause size={16} />
-          Pause
+          {tr('Pause')}
         </button>
       </div>
       {run.outcome && !reviewing ? (
@@ -709,54 +724,67 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
           <Scene run={covers[game]} cover />
           <div className="arc-guide">
             <small>
-              {demo ? 'Unranked preview' : hard ? 'Challenge' : 'Guided'} · Level {level}
+              {tr(demo ? 'Unranked preview' : hard ? 'Challenge' : 'Guided')} {tr('· Level')} {level}
             </small>
             <h1>
-              {win
-                ? game === 'deep'
-                  ? 'Keeper defeated'
-                  : game === 'forge'
-                    ? info.levels[level - 1] + ' forged'
-                    : 'Level clear'
-                : game === 'deep'
-                  ? 'Run ended'
-                  : 'Try again'}
+              {tr(
+                win
+                  ? game === 'deep'
+                    ? 'Keeper defeated'
+                    : game === 'forge'
+                      ? info.levels[level - 1] + ' forged'
+                      : 'Level clear'
+                  : game === 'deep'
+                    ? 'Run ended'
+                    : 'Try again',
+              )}
             </h1>
             <Stars count={result.stars} />
             <p>
-              {win && level === levelCount && !demo
-                ? 'All six levels cleared!'
-                : win
-                  ? stat + ' · ' + resource
-                  : run.feedback + ' · ' + resource}
+              {tr(
+                win && level === levelCount && !demo
+                  ? 'All six levels cleared!'
+                  : win
+                    ? stat + ' · ' + resource
+                    : run.feedback + ' · ' + resource,
+              )}
             </p>
             <div className="arc-stats">
               <span>
                 <Trophy />
-                {run.points} pts
+                {run.points} {tr('pts')}
               </span>
-              <span>{result.accuracy}% correct</span>
-              <span>Streak {run.best}</span>
+              <span>
+                {result.accuracy}
+                {tr('% correct')}
+              </span>
+              <span>
+                {tr('Streak')} {run.best}
+              </span>
             </div>
             <p>
-              {demo
-                ? 'Use your guitar to save results.'
-                : win
-                  ? 'Best score · ' + best?.score
-                  : 'Progress on completed levels is safe.'}
+              {tr(
+                demo
+                  ? 'Use your guitar to save results.'
+                  : win
+                    ? 'Best score · ' + best?.score
+                    : 'Progress on completed levels is safe.',
+              )}
             </p>
             {win && level < levelCount && !demo && (
               <button className="arc-primary" onClick={() => launch(start(game, level + 1, hard))}>
-                Next level <ArrowRight size={17} />
+                {tr('Next level')} <ArrowRight size={17} />
               </button>
             )}
             <button className="arc-secondary" onClick={retry}>
               <RotateCcw size={17} />
-              {game === 'siege' && !win && w.kind === 'siege' && w.phase
-                ? 'Retry phase'
-                : game === 'deep'
-                  ? 'New descent'
-                  : 'Play again'}
+              {tr(
+                game === 'siege' && !win && w.kind === 'siege' && w.phase
+                  ? 'Retry phase'
+                  : game === 'deep'
+                    ? 'New descent'
+                    : 'Play again',
+              )}
             </button>
             {run.errors.length > 0 && (
               <button
@@ -768,7 +796,7 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
                   setReviewBad(false)
                 }}
               >
-                Practice mistakes · {run.errors.map(nameOf).join(' / ')}
+                {tr('Practice mistakes ·')} {run.errors.map(nameOf).join(' / ')}
               </button>
             )}
             <button
@@ -778,7 +806,7 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
                 select(null)
               }}
             >
-              All games
+              {tr('All games')}
             </button>
           </div>
         </section>
@@ -786,10 +814,10 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
         <>
           <div className="arc-hud">
             <span>
-              {reviewing ? 'Practice mistakes' : demo ? 'Unranked' : hard ? 'Challenge' : 'Guided'}
+              {tr(reviewing ? 'Practice mistakes' : demo ? 'Unranked' : hard ? 'Challenge' : 'Guided')}
             </span>
-            <span>{stat}</span>
-            <span>{resource}</span>
+            <span>{tr(stat)}</span>
+            <span>{tr(resource)}</span>
             {hearts && (
               <span>
                 {[1, 2, 3].map((i) => (
@@ -815,25 +843,28 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
                 )}
                 {w.kind === 'deep' && w.phase === 'battle' && (
                   <span className="arc-badge">
-                    {w.foe} HP · Incoming {w.intent} · Next {forecast(w, run.level, 1) ?? '?'}
+                    {w.foe} {tr('HP · Incoming')} {w.intent} {tr('· Next')}{' '}
+                    {forecast(w, run.level, 1) ?? '?'}
                   </span>
                 )}
                 {w.kind === 'pulse' && (
                   <span className="arc-badge">
-                    Beat {w.slot + 1} / {w.track.length} · {run.streak} streak
+                    {tr('Beat')} {w.slot + 1} / {w.track.length} · {run.streak} {tr('streak')}
                   </span>
                 )}
                 {w.kind === 'siege' && (
                   <span className="arc-badge">
-                    {w.step} / {w.phases[w.phase].length} · {info.levels[level - 1]}
+                    {w.step} / {w.phases[w.phase].length} · {tr(info.levels[level - 1])}
                   </span>
                 )}
                 {w.kind === 'deep' && choice && (
                   <div className="arc-fork">
                     <h2>
-                      {w.phase === 'loot'
-                        ? 'Pick ' + w.picks + ' relic' + (w.picks > 1 ? 's' : '')
-                        : objective}
+                      {tr(
+                        w.phase === 'loot'
+                          ? 'Pick ' + w.picks + ' relic' + (w.picks > 1 ? 's' : '')
+                          : objective,
+                      )}
                     </h2>
                     {(w.phase === 'loot' ? w.loot : w.routes).map((text, i) => {
                       const item =
@@ -848,8 +879,8 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
                           }}
                         >
                           <span>
-                            <b>{item[0]}</b>
-                            <small>{item[1]}</small>
+                            <b>{tr(item[0])}</b>
+                            <small>{tr(item[1])}</small>
                           </span>
                           <ChevronRight size={17} />
                         </button>
@@ -859,15 +890,15 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
                 )}
                 {isEcho && w.kind === 'echo' && cue !== -1 && (
                   <span className="arc-badge">
-                    {cue < 0 ? 'Listen…' : hard ? 'Listen · ' + (cue + 1) : nameOf(w.sequence[cue])}
+                    {tr(cue < 0 ? 'Listen…' : hard ? 'Listen · ' + (cue + 1) : nameOf(w.sequence[cue]))}
                   </span>
                 )}
                 {timed && <div className="arc-timer" />}
               </div>
               <div className="arc-readout">
-                <b>{reviewing ? 'Retry these targets' : cue !== -1 ? 'Listen first' : objective}</b>
+                <b>{tr(reviewing ? 'Retry these targets' : cue !== -1 ? 'Listen first' : objective)}</b>
                 <span role="status" className={(reviewing ? reviewBad : run.bad) ? 'bad' : 'good'}>
-                  {reviewing ? (reviewBad ? 'Try again' : 'Practice only') : run.feedback || 'Ready'}
+                  {tr(reviewing ? (reviewBad ? 'Try again' : 'Practice only') : run.feedback || 'Ready')}
                 </span>
               </div>
               {w.kind === 'deep' && (
@@ -878,8 +909,8 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
                     </b>
                   ))}
                   {w.relics.map((k) => (
-                    <span title={relics[k][1]} key={k}>
-                      {relics[k][0]}
+                    <span title={tr(relics[k][1])} key={k}>
+                      {tr(relics[k][0])}
                     </span>
                   ))}
                 </div>
@@ -897,21 +928,23 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
             <div className="card arc-panel">
               <div className="arc-top">
                 <h2>
-                  {choice
-                    ? 'Loadout'
-                    : cue !== -1
-                      ? 'Listen'
-                      : !options.length
-                        ? pulse
-                          ? 'Rest'
-                          : 'Dead end'
-                        : w.kind === 'deep' && w.charged
-                          ? 'Charged strike'
-                          : options.length === 1
-                            ? 'Play this'
-                            : isEcho
-                              ? 'Repeat the tones'
-                              : 'Play to choose'}
+                  {tr(
+                    choice
+                      ? 'Loadout'
+                      : cue !== -1
+                        ? 'Listen'
+                        : !options.length
+                          ? pulse
+                            ? 'Rest'
+                            : 'Dead end'
+                          : w.kind === 'deep' && w.charged
+                            ? 'Charged strike'
+                            : options.length === 1
+                              ? 'Play this'
+                              : isEcho
+                                ? 'Repeat the tones'
+                                : 'Play to choose',
+                  )}
                 </h2>
                 {special && !reviewing && (
                   <button
@@ -924,23 +957,23 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
                     }}
                   >
                     {w.kind === 'echo' ? <Volume2 size={15} /> : <RotateCcw size={15} />}
-                    {special}
+                    {tr(special)}
                   </button>
                 )}
               </div>
               {choice && w.kind === 'deep' ? (
                 <>
                   <p>
-                    {w.hp} / {w.max} health · Room {w.room} of {w.depth}
+                    {w.hp} / {w.max} {tr('health · Room')} {w.room} {tr('of')} {w.depth}
                   </p>
                   {w.relics.length ? (
                     w.relics.map((k) => (
                       <p key={k}>
-                        <b>{relics[k][0]}</b> · {relics[k][1]}
+                        <b>{tr(relics[k][0])}</b> · {tr(relics[k][1])}
                       </p>
                     ))
                   ) : (
-                    <p>Earn relics in battle. Keep them until your run ends.</p>
+                    <p>{tr('Earn relics in battle. Keep them until your run ends.')}</p>
                   )}
                 </>
               ) : (
@@ -964,22 +997,24 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
                     ))}
                   </div>
                   <p>
-                    {!options.length
-                      ? pulse
-                        ? 'Do not pick this beat.'
-                        : 'Undo a line to find a new path.'
-                      : demo
-                        ? 'Tap a card or use its number key. No progress is saved.'
-                        : typeof options[0].tone === 'string'
-                          ? 'Read from low E to high e. Skip × strings.'
-                          : 'Play the indicated pitch on your guitar.'}
+                    {tr(
+                      !options.length
+                        ? pulse
+                          ? 'Do not pick this beat.'
+                          : 'Undo a line to find a new path.'
+                        : demo
+                          ? 'Tap a card or use its number key. No progress is saved.'
+                          : typeof options[0].tone === 'string'
+                            ? 'Read from low E to high e. Skip × strings.'
+                            : 'Play the indicated pitch on your guitar.',
+                    )}
                   </p>
                   {isEcho && cueVolume}
                   {typeof options[0]?.tone === 'string' && (
                     <details className="arc-info">
                       <summary>
                         <Guitar size={16} />
-                        Finger placement
+                        {tr('Finger placement')}
                       </summary>
                       {options.map(({ tone }) => {
                         if (typeof tone !== 'string') return null
@@ -990,14 +1025,16 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
                             {shape.positions
                               .map(
                                 (pos) =>
-                                  ['', 'Index', 'Middle', 'Ring', 'Little'][pos.finger] +
-                                  ' on ' +
+                                  tr(['', 'Index', 'Middle', 'Ring', 'Little'][pos.finger]) +
+                                  ' ' +
+                                  tr('on string') +
+                                  ' ' +
                                   pos.strings +
-                                  ', fret ' +
+                                  tr(', fret ') +
                                   pos.fret,
                               )
                               .join(' · ')}
-                            . {shape.tip}
+                            . {tr(shape.tip)}
                           </p>
                         )
                       })}
@@ -1014,7 +1051,7 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
                     reviewAt(-1)
                   }}
                 >
-                  Back to results
+                  {tr('Back to results')}
                 </button>
               ) : (
                 <Info id={game} />
@@ -1022,11 +1059,11 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
             </div>
           </div>
           {paused && !blocked && (
-            <div className="arc-overlay" role="dialog" aria-label="Game paused">
+            <div className="arc-overlay" role="dialog" aria-label={tr('Game paused')}>
               <div className="card arc-guide">
                 <small>{info.name}</small>
-                <h2>Paused</h2>
-                <p>{info.rules}</p>
+                <h2>{tr('Paused')}</h2>
+                <p>{tr(info.rules)}</p>
                 <button
                   className="arc-primary"
                   onClick={async () => {
@@ -1049,15 +1086,15 @@ export function Games({ studio, mic, setup, blocked, grace, timing, volume, setV
                   }}
                 >
                   <Play size={17} />
-                  {!mic && !demo ? 'Enable microphone' : 'Resume'}
+                  {tr(!mic && !demo ? 'Enable microphone' : 'Resume')}
                 </button>
                 {!reviewing && (
                   <button className="arc-secondary" onClick={retry}>
-                    {game === 'deep' ? 'Abandon and restart' : 'Restart level'}
+                    {tr(game === 'deep' ? 'Abandon and restart' : 'Restart level')}
                   </button>
                 )}
                 <button className="arc-back" onClick={leave}>
-                  {game === 'deep' && !demo ? 'Save and exit' : 'Exit to levels'}
+                  {tr(game === 'deep' && !demo ? 'Save and exit' : 'Exit to levels')}
                 </button>
               </div>
             </div>

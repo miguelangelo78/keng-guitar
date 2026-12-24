@@ -2351,3 +2351,89 @@ button[aria-checked='true'] .switch:after {
     min-width: 36px;
   }
 }
+
+/* Language switch and Thai typesetting */
+.language-button {
+  font-size: 14px;
+  font-weight: 650;
+  min-width: 36px;
+  min-height: 34px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  color: var(--mint);
+}
+html:lang(th),
+.language-button:lang(th) {
+  font-family: 'Inter Variable', 'Noto Sans Thai', 'Leelawadee UI', Tahoma, sans-serif;
+}
+html:lang(th) :is(h1, h2, h3, button, .eyebrow, .title, .status, .arc-guide small, .arc-feature small) {
+  letter-spacing: normal;
+  line-height: 1.45;
+}
+html:lang(th) .arc-scene text {
+  font-family: 'Inter Variable', 'Noto Sans Thai', sans-serif;
+}
+html:lang(th) .arc-option-title {
+  font-size: 12px;
+}
+html:lang(th) .arc-mix label {
+  grid-template-columns: 95px minmax(0, 1fr) 38px;
+}
+@media (max-width: 950px) {
+  .tools {
+    gap: 10px;
+  }
+  .topbar nav {
+    gap: 12px;
+  }
+}
+@media (min-width: 681px) and (max-width: 800px) {
+  .topbar nav button svg {
+    display: none;
+  }
+  .topbar nav {
+    gap: 15px;
+  }
+  .tools .mic {
+    padding: 7px 10px;
+  }
+  .topbar {
+    column-gap: 9px;
+  }
+}
+@media (max-width: 680px) {
+  .topbar nav {
+    gap: 0;
+  }
+}
+@media (max-width: 390px) {
+  .brand {
+    font-size: 17px;
+    gap: 5px;
+  }
+  .brand img {
+    width: 25px;
+  }
+  .tools {
+    gap: 7px;
+  }
+  .tools .mic {
+    font-size: 11px;
+    gap: 4px;
+    padding: 7px;
+  }
+  .language-button {
+    min-width: 31px;
+    font-size: 13px;
+  }
+}
+.language-error {
+  position: absolute;
+  top: 56px;
+  right: 12px;
+  z-index: 9;
+  padding: 10px 14px;
+  background: #252935;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+}

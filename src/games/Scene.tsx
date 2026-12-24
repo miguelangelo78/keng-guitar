@@ -1,3 +1,4 @@
+import { useText } from '../locale'
 import { useId } from 'react'
 import { games } from './catalog'
 import { gateHeight, gemColors, gemHeight, nameOf, used, type Run, type World } from './engine'
@@ -212,6 +213,8 @@ function Gem({ x, y, color }: { x: number; y: number; color: number }) {
   )
 }
 function Board({ w, cover, cue, streak }: { w: World; cover: boolean; cue: number; streak: number }) {
+  const tr = useText()
+
   switch (w.kind) {
     case 'deep':
       return w.phase === 'battle' ? monster(false, w.foe / w.total, w.enemy) : citadel()
@@ -306,7 +309,8 @@ function Board({ w, cover, cue, streak }: { w: World; cover: boolean; cue: numbe
           ))}
           {!cover && (
             <text x="275" y="285">
-              Gate cost · −{gate.cost}
+              {tr('Gate cost · −')}
+              {gate.cost}
             </text>
           )}
         </>
@@ -540,7 +544,7 @@ function Board({ w, cover, cue, streak }: { w: World; cover: boolean; cue: numbe
             )
           })}
           <text x="562" y="67" textAnchor="middle">
-            Next
+            {tr('Next')}
           </text>
           {w.queue.slice(0, 3).map((color, i) => (
             <Gem key={i} x={562} y={104 + i * 45} color={color} />

@@ -1,3 +1,4 @@
+import { useText } from './locale'
 import { arrow } from './rhythm'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
@@ -121,6 +122,8 @@ function useStepSlide(
 }
 
 function Highway(props: StageProps) {
+  const tr = useText()
+
   const { lesson, beat, marks, count, tolerance, range, selfPaced, passes } = props
   const lane = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(1000)
@@ -146,7 +149,7 @@ function Highway(props: StageProps) {
   ).flat()
   const linesPerCopy = Math.ceil(lesson.beats)
   return (
-    <div className={'highway' + (strumming ? ' strumming' : '')} aria-label="Guitar tablature">
+    <div className={'highway' + (strumming ? ' strumming' : '')} aria-label={tr('Guitar tablature')}>
       <div className="lane" ref={lane}>
         <div className="grid-viewport">
           <div className="slide-layer" ref={grid}>
@@ -206,11 +209,11 @@ function Highway(props: StageProps) {
                       (active ? ' current' : '')
                     }
                     style={{ left }}
-                    aria-label={actionLabel(n) + ' ' + (mark ?? '')}
+                    aria-label={tr(actionLabel(n) + ' ' + (mark ?? ''))}
                   >
                     {highlight}
                     <strong>
-                      {mark === 'hit' ? '✓' : mark ? '×' : n.chord === 'A+D' ? '' : arrow(n.stroke)}{' '}
+                      {tr(mark === 'hit' ? '✓' : mark ? '×' : n.chord === 'A+D' ? '' : arrow(n.stroke))}{' '}
                       {n.chord}
                     </strong>
                     {strings.map((s, row) => {
@@ -239,7 +242,7 @@ function Highway(props: StageProps) {
                     'token ' + (n.length < 1 ? 'quick ' : '') + (mark ?? '') + (active ? ' current' : '')
                   }
                   style={{ left, top: n.row * 20 + '%', ...styleColor(colors[n.row]) }}
-                  aria-label={strings[n.row] + ' string, fret ' + n.fret + (mark ? ' ' + mark : '')}
+                  aria-label={tr(strings[n.row] + ' string, fret ' + n.fret + (mark ? ' ' + mark : ''))}
                 >
                   {highlight}
                   <div className="sustain" style={{ width: Math.max(18, n.length * unit - 29) }} />
@@ -261,6 +264,8 @@ function feedbackClass(message: string) {
 }
 
 export function Stage(p: StageProps) {
+  const tr = useText()
+
   const [menu, showMenu] = useState(false)
   const [lastVolume, saveVolume] = useState(0.7)
   const seconds = p.lesson.secondsPerStep / p.speed
@@ -282,41 +287,43 @@ export function Stage(p: StageProps) {
                 <i />
                 <i />
               </i>
-              {p.lesson.level}
+              {tr(p.lesson.level)}
             </span>
             <span className="dot" />
-            {p.lesson.songPart ?? 'Lesson ' + number(p.index + 1)}
+            {tr(p.lesson.songPart ?? 'Lesson ' + number(p.index + 1))}
           </div>
-          <button className="title" aria-label="Change lesson" onClick={p.change}>
-            <h1>{p.lesson.title}</h1>
+          <button className="title" aria-label={tr('Change lesson')} onClick={p.change}>
+            <h1>{tr(p.lesson.title)}</h1>
             <ChevronDown size={23} />
           </button>
           <div className="composer">
-            {p.lesson.composer}
-            {p.lesson.songPart && ' · ' + p.lesson.bpm + ' BPM at 1×'}
+            {tr(p.lesson.composer)}
+            {tr(p.lesson.songPart && ' · ' + p.lesson.bpm + ' BPM at 1×')}
           </div>
         </div>
       </div>
-      <div className="mode-tabs" role="group" aria-label="Practice mode">
+      <div className="mode-tabs" role="group" aria-label={tr('Practice mode')}>
         <button aria-pressed={!p.selfPaced} onClick={() => p.changeMode(false)}>
           <Music2 size={16} />
-          Play along
+          {tr('Play along')}
         </button>
         <button aria-pressed={p.selfPaced} onClick={() => p.changeMode(true)}>
           <Hand size={16} />
-          Wait for me
+          {tr('Wait for me')}
         </button>
       </div>
       <Highway {...p} />
       {p.selfPaced && (
         <div className="step-hint" role="status">
-          <b>{actionLabel(target)}</b>
+          <b>{tr(actionLabel(target))}</b>
           <span className={hint}>
-            {!p.playing
-              ? p.mic
-                ? 'Press play to start listening'
-                : 'Press play to enable the mic'
-              : p.feedback || 'Take your time. The track waits for you.'}
+            {tr(
+              !p.playing
+                ? p.mic
+                  ? 'Press play to start listening'
+                  : 'Press play to enable the mic'
+                : p.feedback || 'Take your time. The track waits for you.',
+            )}
           </span>
         </div>
       )}
@@ -324,17 +331,19 @@ export function Stage(p: StageProps) {
         <div className="loop-strip">
           <button className="link" onClick={p.toggleLoop}>
             <Repeat2 size={17} />
-            {p.lesson.hold ? 'Steps' : p.lesson.notes[0].chord ? 'Strums' : 'Notes'} {p.range.first + 1}–
-            {p.range.last + 1} · Edit
+            {tr(p.lesson.hold ? 'Steps' : p.lesson.notes[0].chord ? 'Strums' : 'Notes')}{' '}
+            {p.range.first + 1}–{p.range.last + 1} {tr('· Edit')}
           </button>
           <span>
-            Pass {p.passes.done + 1}
-            {p.mic && p.passes.done > 0
-              ? ' · Last ' + p.passes.last + '% · Best ' + p.passes.best + '%'
-              : ''}
+            {tr('Pass')} {p.passes.done + 1}
+            {tr(
+              p.mic && p.passes.done > 0
+                ? ' · Last ' + p.passes.last + '% · Best ' + p.passes.best + '%'
+                : '',
+            )}
           </span>
           <button onClick={p.clearLoop}>
-            Exit loop <X size={14} />
+            {tr('Exit loop')} <X size={14} />
           </button>
         </div>
       )}
@@ -357,7 +366,7 @@ export function Stage(p: StageProps) {
           <div className="control-side">
             {p.selfPaced ? (
               <span className="step-count">
-                {p.lesson.hold ? 'Step' : target.chord ? 'Chord' : 'Note'} {current + 1}/
+                {tr(p.lesson.hold ? 'Step' : target.chord ? 'Chord' : 'Note')} {current + 1}/
                 {p.lesson.notes.length}
               </span>
             ) : (
@@ -373,8 +382,8 @@ export function Stage(p: StageProps) {
                 >
                   <button
                     className="compact"
-                    title="Playback speed"
-                    aria-label="Playback speed"
+                    title={tr('Playback speed')}
+                    aria-label={tr('Playback speed')}
                     aria-expanded={menu}
                     onClick={() => showMenu(!menu)}
                   >
@@ -391,7 +400,7 @@ export function Stage(p: StageProps) {
                             showMenu(false)
                           }}
                         >
-                          {v}× {v === 1 && p.lesson.songPart && <small>Full tempo</small>}{' '}
+                          {v}× {v === 1 && p.lesson.songPart && <small>{tr('Full tempo')}</small>}{' '}
                           {p.speed === v && <Check size={16} />}
                         </button>
                       ))}
@@ -400,8 +409,8 @@ export function Stage(p: StageProps) {
                 </div>
                 <button
                   className="bpm"
-                  title="Toggle metronome"
-                  aria-label="Metronome"
+                  title={tr('Toggle metronome')}
+                  aria-label={tr('Metronome')}
                   aria-pressed={p.metronome}
                   onClick={p.toggleClick}
                 >
@@ -423,20 +432,20 @@ export function Stage(p: StageProps) {
             )}
           </div>
           <div className="primary">
-            <button aria-label="Restart" title="Restart" onClick={p.restart}>
+            <button aria-label={tr('Restart')} title={tr('Restart')} onClick={p.restart}>
               <RotateCcw size={22} />
             </button>
             <button
-              aria-label={p.playing ? 'Pause' : 'Play'}
-              title={
+              aria-label={tr(p.playing ? 'Pause' : 'Play')}
+              title={tr(
                 p.playing
                   ? 'Pause (Space)'
                   : p.selfPaced
                     ? 'Start self-paced practice (Space)'
                     : p.mic
                       ? 'Start practice (Space)'
-                      : 'Play preview (Space)'
-              }
+                      : 'Play preview (Space)',
+              )}
               className="play"
               onClick={p.play}
             >
@@ -447,19 +456,19 @@ export function Stage(p: StageProps) {
               )}
             </button>
             <button
-              aria-label="Loop section"
-              title="Loop section"
+              aria-label={tr('Loop section')}
+              title={tr('Loop section')}
               aria-pressed={!!p.range}
               onClick={p.toggleLoop}
             >
               <Repeat2 size={24} />
-              <span className="loop-label">Loop</span>
+              <span className="loop-label">{tr('Loop')}</span>
             </button>
           </div>
           <div className="control-side right">
             <button
-              aria-label={p.volume ? 'Mute' : 'Unmute'}
-              title={p.volume ? 'Mute' : 'Unmute'}
+              aria-label={tr(p.volume ? 'Mute' : 'Unmute')}
+              title={tr(p.volume ? 'Mute' : 'Unmute')}
               onClick={() => {
                 if (p.volume) saveVolume(p.volume)
                 p.setVolume(p.volume ? 0 : lastVolume)
@@ -468,7 +477,7 @@ export function Stage(p: StageProps) {
               <Volume size={22} />
             </button>
             <input
-              aria-label="Volume"
+              aria-label={tr('Volume')}
               type="range"
               min="0"
               max="1"
@@ -478,8 +487,8 @@ export function Stage(p: StageProps) {
               style={{ '--progress': p.volume * 100 + '%' } as CSSProperties}
             />
             <button
-              title={p.focus ? 'Exit focus mode' : 'Focus mode'}
-              aria-label="Focus mode"
+              title={tr(p.focus ? 'Exit focus mode' : 'Focus mode')}
+              aria-label={tr('Focus mode')}
               aria-pressed={p.focus}
               className="expand"
               onClick={p.expand}
@@ -521,9 +530,11 @@ export function Fretboard({ note }: { note: Note }) {
 }
 
 export function ChordBoard({ name }: { name: Chord }) {
+  const tr = useText()
+
   const shape = chords[name]
   return (
-    <div className="fretboard chord-board" aria-label={shape.name + ' ' + shape.frets}>
+    <div className="fretboard chord-board" aria-label={tr(shape.name + ' ' + shape.frets)}>
       <div className="neck">
         {[1, 2, 3, 4].map((n) => (
           <div key={n} className="wire" style={{ left: n * 25 + '%' }}>
@@ -553,23 +564,26 @@ export function ChordBoard({ name }: { name: Chord }) {
 }
 
 export function ChordGuide({ name }: { name: Chord }) {
+  const tr = useText()
+
   return (
     <div className="guide chord-guide">
       <ChordBoard name={name} />
       <div className="finger-info">
         <div>
           <strong className="good">{name}</strong>
-          {chords[name].name}
+          {tr(chords[name].name)}
         </div>
         {chords[name].positions.map((t) => (
           <div key={t.finger} className="placement">
             <b>
-              {t.finger} · {fingers[t.finger].split(' ')[0]}
+              {t.finger} · {tr(fingers[t.finger].split(' ')[0])}
             </b>
-            {t.barre ? 'Barre ' + t.strings : t.strings + ' string'}, fret {t.fret}
+            {tr(t.barre ? 'Barre ' + t.strings : t.strings + ' string')}
+            {tr(', fret')} {t.fret}
           </div>
         ))}
-        <small>○ Open · × Skip</small>
+        <small>{tr('○ Open · × Skip')}</small>
       </div>
     </div>
   )
@@ -586,30 +600,34 @@ export function Guide({
   hold?: Chord
   open: () => void
 }) {
+  const tr = useText()
+
   const shape = hold ?? note.grip ?? note.chord
   return (
     <section className="card detail">
       <div className="section-head">
         <h2>
           <Hand />
-          Finger guide
+          {tr('Finger guide')}
         </h2>
         <button className="link" onClick={open}>
-          View lesson <ArrowUpRight size={16} />
+          {tr('View lesson')} <ArrowUpRight size={16} />
         </button>
       </div>
       {shape ? (
         <>
           <ChordGuide name={shape} />
           <div className="next">
-            {hold || note.grip || note.stroke
-              ? actionLabel(note)
-              : 'Strum down from ' +
-                strings[chords[shape].tones[0].row] +
-                ' · ' +
-                chords[shape].tones.length +
-                ' strings'}
-            {next && ' · Next ' + (next.stroke ? arrow(next.stroke) + ' ' : '') + noteLabel(next)}
+            {tr(
+              hold || note.grip || note.stroke
+                ? actionLabel(note)
+                : 'Strum down from ' +
+                    strings[chords[shape].tones[0].row] +
+                    ' · ' +
+                    chords[shape].tones.length +
+                    ' strings',
+            )}
+            {tr(next && ' · Next ' + (next.stroke ? arrow(next.stroke) + ' ' : '') + noteLabel(next))}
           </div>
         </>
       ) : (
@@ -618,22 +636,22 @@ export function Guide({
           <div className="finger-info">
             <div>
               <strong style={{ color: colors[note.row] }}>{noteName(note.midi, false)}</strong>{' '}
-              {strings[note.row]} string · Fret {note.fret}
+              {tr(strings[note.row] + ' string · Fret ' + note.fret)}
             </div>
             <p>
               {note.fret ? (
                 <>
-                  <b>{fingers[note.fret]}</b> just behind the{' '}
-                  {['', 'first', 'second', 'third', 'fourth'][note.fret]} fret wire.
+                  <b>{tr(fingers[note.fret])}</b> {tr('just behind the')}{' '}
+                  {tr(['', 'first', 'second', 'third', 'fourth'][note.fret])} {tr('fret wire.')}
                 </>
               ) : (
-                'Leave the string open. Pick it without pressing a fret.'
+                tr('Leave the string open. Pick it without pressing a fret.')
               )}
             </p>
             {next && (
               <div className="next">
-                Next · {strings[next.row]} string ·{' '}
-                {next.fret ? fingers[next.fret].split(' ')[0] + ' on ' + next.fret : 'Open'}
+                {tr('Next ·')} {tr(strings[next.row] + ' string')} ·{' '}
+                {tr(next.fret ? fingers[next.fret].split(' ')[0] + ' on ' + next.fret : 'Open')}
               </div>
             )}
           </div>
@@ -666,62 +684,68 @@ export function Feedback({
   quiet: boolean
   heard: string
 }) {
+  const tr = useText()
+
   const s = stats(marks)
   return (
     <section className="card detail feedback">
       <div className="section-head">
         <h2>
           <Activity />
-          Live feedback
+          {tr('Live feedback')}
         </h2>
         <span className={'status ' + (mic ? 'online' : '')}>
           <i />
-          {mic ? (heard ? 'Mic · ' + heard : 'Listening') : playing ? 'Preview' : 'Standby'}
+          {tr(mic ? (heard ? 'Mic · ' + heard : 'Listening') : playing ? 'Preview' : 'Standby')}
         </span>
       </div>
       <div className="metrics">
         <div>
           <span>
             <Target />
-            {selfPaced ? 'Played' : 'Accuracy'}
+            {tr(selfPaced ? 'Played' : 'Accuracy')}
           </span>
           <strong>{selfPaced ? s.hits : s.total ? s.accuracy + '%' : '—'}</strong>
         </div>
         <div>
           <span>
             <Flame />
-            {selfPaced ? 'Retries' : 'Streak'}
+            {tr(selfPaced ? 'Retries' : 'Streak')}
           </span>
           <strong>{selfPaced ? retries : s.streak}</strong>
         </div>
         <div>
           <span>
             <Trophy />
-            {selfPaced ? 'Target' : 'Score'}
+            {tr(selfPaced ? 'Target' : 'Score')}
           </span>
           <strong>{selfPaced ? target : s.hits * 100}</strong>
         </div>
       </div>
       <div className="prompt">
         {mic && quiet ? (
-          <span>Heard {heard} very softly. Move closer to the mic and pluck again.</span>
+          <span>
+            {tr('Heard')} {heard} {tr('very softly. Move closer to the mic and pluck again.')}
+          </span>
         ) : mic ? (
           <span className={feedbackClass(feedback)}>
-            {feedback ||
-              (heard
-                ? 'Heard ' + heard
-                : playing
-                  ? selfPaced
-                    ? 'Play the highlighted target to continue'
-                    : 'Play as each note reaches the line'
-                  : 'Ready to play · Press play to begin')}
+            {tr(
+              feedback ||
+                (heard
+                  ? 'Heard ' + heard
+                  : playing
+                    ? selfPaced
+                      ? 'Play the highlighted target to continue'
+                      : 'Play as each note reaches the line'
+                    : 'Ready to play · Press play to begin'),
+            )}
           </span>
         ) : (
           <>
             <button className="link" onClick={setup}>
-              Enable mic
+              {tr('Enable mic')}
             </button>{' '}
-            {selfPaced ? 'to practice at your own pace' : 'for real-time scoring'}
+            {tr(selfPaced ? 'to practice at your own pace' : 'for real-time scoring')}
           </>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { useText } from './locale'
 import {
   BookOpen,
   Check,
@@ -42,7 +43,7 @@ const normalize = (value: string) =>
   value
     .normalize('NFD')
     .toLowerCase()
-    .replace(/[^a-z0-9]/g, '')
+    .replace(/[^a-z0-9ก-๙]/g, '')
 function SongLibrary({
   select,
   selected,
@@ -52,6 +53,8 @@ function SongLibrary({
   select: (index: number) => void
   records: Record<number, number>
 }) {
+  const tr = useText()
+
   const [query, search] = useState('')
   const top = useRef<HTMLElement>(null)
   const [page, setPage] = useState(() =>
@@ -68,24 +71,28 @@ function SongLibrary({
   }
   const results = [...tracks].filter(([title, [index]]) => {
     const { artist, genre } = lessons[index]
-    return [title, artist, genre].some((value) => value && normalize(value).includes(normalize(query)))
+    return [title, artist, genre, tr(genre)].some(
+      (value) => value && normalize(value).includes(normalize(query)),
+    )
   })
   const pages = Math.ceil(results.length / pageSize)
   const from = page * pageSize
   const visible = results.slice(from, from + pageSize)
   return (
-    <section ref={top} className="song-library" aria-label="Song library">
+    <section ref={top} className="song-library" aria-label={tr('Song library')}>
       <div className="song-toolbar">
         <div>
-          <h2>{tracks.size} songs</h2>
-          <p>Choose a part to practice. Play at 1× for full tempo.</p>
+          <h2>
+            {tracks.size} {tr('songs')}
+          </h2>
+          <p>{tr('Choose a part to practice. Play at 1× for full tempo.')}</p>
         </div>
         <label>
           <Search size={17} />
           <input
             type="search"
-            placeholder="Song, artist or genre"
-            aria-label="Find a song"
+            placeholder={tr('Song, artist or genre')}
+            aria-label={tr('Find a song')}
             value={query}
             onChange={(e) => filterSongs(e.target.value)}
           />
@@ -94,26 +101,30 @@ function SongLibrary({
       {results.length > 0 && (
         <div className="song-pages">
           <span aria-live="polite">
-            {from + 1}–{from + visible.length} of {results.length} {query ? 'matching ' : ''}song
-            {results.length === 1 ? '' : 's'}
+            {from + 1}–{from + visible.length} {tr('of')} {results.length}{' '}
+            {tr((query ? 'matching ' : '') + (results.length === 1 ? 'song' : 'songs'))}
           </span>
           {pages > 1 && (
-            <div role="group" aria-label="Song pages">
-              <button aria-label="Previous page" disabled={page === 0} onClick={() => goTo(page - 1)}>
+            <div role="group" aria-label={tr('Song pages')}>
+              <button
+                aria-label={tr('Previous page')}
+                disabled={page === 0}
+                onClick={() => goTo(page - 1)}
+              >
                 <ChevronLeft size={16} />
               </button>
               {Array.from({ length: pages }, (_, i) => (
                 <button
                   key={i}
                   aria-current={page === i ? 'page' : undefined}
-                  aria-label={'Song page ' + (i + 1)}
+                  aria-label={tr('Song page ' + (i + 1))}
                   onClick={() => goTo(i)}
                 >
                   {i + 1}
                 </button>
               ))}
               <button
-                aria-label="Next page"
+                aria-label={tr('Next page')}
                 disabled={page === pages - 1}
                 onClick={() => goTo(page + 1)}
               >
@@ -136,14 +147,15 @@ function SongLibrary({
                   {song.genre === 'Metal' ? <Guitar size={22} /> : <Music2 size={22} />}
                 </div>
                 <div>
-                  <h3>{title}</h3>
+                  <h3>{tr(title)}</h3>
                   {song.artist && (
                     <p>
-                      {song.artist} · {song.genre}
+                      {song.artist} · {tr(song.genre)}
                     </p>
                   )}
                   <p>
-                    {song.bpm} BPM · {song.meter === 6 ? '6/8' : song.meter + '/4'} <span>{names}</span>
+                    {song.bpm} {tr('BPM ·')} {tr(song.meter === 6 ? '6/8' : song.meter + '/4')}{' '}
+                    <span>{names}</span>
                   </p>
                 </div>
               </div>
@@ -154,13 +166,13 @@ function SongLibrary({
                     <button
                       key={i}
                       onClick={() => select(i)}
-                      aria-label={[title, part.songPart, part.level, part.bpm + ' BPM'].join(' · ')}
-                      title={part.goal}
+                      aria-label={tr([title, part.songPart, part.level, part.bpm + ' BPM'].join(' · '))}
+                      title={tr(part.goal)}
                     >
                       <span>
-                        <b>{part.songPart}</b>
+                        <b>{tr(part.songPart)}</b>
                         <small>
-                          {part.level} · {formatTime(part.beats * part.secondsPerStep)}
+                          {tr(part.level)} · {formatTime(part.beats * part.secondsPerStep)}
                         </small>
                       </span>
                       {records[i] !== undefined ? (
@@ -177,9 +189,9 @@ function SongLibrary({
         })}
         {!results.length && (
           <div className="empty-library" role="status">
-            No matching songs.{' '}
+            {tr('No matching songs.')}{' '}
             <button className="link" onClick={() => filterSongs('')}>
-              Show all songs
+              {tr('Show all songs')}
             </button>
           </div>
         )}
@@ -187,13 +199,13 @@ function SongLibrary({
       {pages > 1 && (
         <div className="song-pages footer-pages">
           <button disabled={page === 0} onClick={() => goTo(page - 1)}>
-            <ChevronLeft size={15} /> Previous
+            <ChevronLeft size={15} /> {tr('Previous')}
           </button>
           <span>
-            Page {page + 1} of {pages}
+            {tr('Page')} {page + 1} {tr('of')} {pages}
           </span>
           <button disabled={page === pages - 1} onClick={() => goTo(page + 1)}>
-            Next <ChevronRight size={15} />
+            {tr('Next')} <ChevronRight size={15} />
           </button>
         </div>
       )}
@@ -212,37 +224,41 @@ export function Library({
   records: Record<number, number>
   open: () => void
 }) {
+  const tr = useText()
+
   const [filter, setFilter] = useState(lessons[selected].songPart ? 'Songs' : 'All')
   const [family, setFamily] = useState<(typeof families)[number]>('')
   const showShapes = filter === 'All' || filter === 'Chords'
   return (
     <div className="page library">
       <div className="page-head">
-        <h1>Lessons</h1>
+        <h1>{tr('Lessons')}</h1>
         <button className="outline" onClick={open}>
           <BookOpen />
-          Getting started
+          {tr('Getting started')}
         </button>
       </div>
-      <p>Follow the path in order or choose any piece. Aim for 90% accuracy before speeding up.</p>
+      <p>
+        {tr('Follow the path in order or choose any piece. Aim for 90% accuracy before speeding up.')}
+      </p>
       <div className="filters">
         {['All', 'Single notes', 'Chords', 'Songs'].map((label) => (
           <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>
-            {label}
+            {tr(label)}
           </button>
         ))}
       </div>
       {showShapes && (
         <section className="shape-picker card">
           <div className="section-head">
-            <h2>Learn a chord</h2>
-            <span>60 shapes</span>
+            <h2>{tr('Learn a chord')}</h2>
+            <span>{tr('60 shapes')}</span>
           </div>
-          <p>Choose a family and a chord. Check each string, then strum the full shape.</p>
+          <p>{tr('Choose a family and a chord. Check each string, then strum the full shape.')}</p>
           <div className="filters">
             {families.map((f) => (
               <button key={f} aria-pressed={family === f} onClick={() => setFamily(f)}>
-                {qualities[f][0].toUpperCase() + qualities[f].slice(1)}
+                {tr(qualities[f][0].toUpperCase() + qualities[f].slice(1))}
               </button>
             ))}
           </div>
@@ -254,13 +270,15 @@ export function Library({
                 <button key={key} onClick={() => select(i)}>
                   <b>{key}</b>
                   <small>
-                    {records[i] !== undefined
-                      ? records[i] + '%'
-                      : chords[key].positions.some((p) => p.barre)
-                        ? 'Barre'
-                        : chords[key].tones.some((t) => !t.fret)
-                          ? 'Open'
-                          : 'Closed'}
+                    {tr(
+                      records[i] !== undefined
+                        ? records[i] + '%'
+                        : chords[key].positions.some((p) => p.barre)
+                          ? 'Barre'
+                          : chords[key].tones.some((t) => !t.fret)
+                            ? 'Open'
+                            : 'Closed',
+                    )}
                   </small>
                 </button>
               )
@@ -287,17 +305,17 @@ export function Library({
                     {i < 2 || song.hold || song.notes[0].chord ? <Guitar /> : <Music2 />}
                   </span>
                   <div>
-                    <h3>{song.title}</h3>
-                    <p>{song.goal}</p>
+                    <h3>{tr(song.title)}</h3>
+                    <p>{tr(song.goal)}</p>
                   </div>
                   <div className="level">
-                    <b>{song.level}</b>
+                    <b>{tr(song.level)}</b>
                     <p>
-                      {song.bpm} BPM · {formatTime(song.beats * song.secondsPerStep)}
+                      {song.bpm} {tr('BPM ·')} {formatTime(song.beats * song.secondsPerStep)}
                     </p>
                   </div>
                   <div className="best">
-                    {records[i] !== undefined ? 'Best ' + records[i] + '%' : 'Unplayed'}
+                    {tr(records[i] !== undefined ? 'Best ' + records[i] + '%' : 'Unplayed')}
                   </div>
                   <ChevronRight />
                 </button>
@@ -308,7 +326,7 @@ export function Library({
       {(filter === 'All' || filter === 'Songs') && (
         <SongLibrary selected={selected} select={select} records={records} />
       )}
-      <h2>Coming next</h2>
+      <h2>{tr('Coming next')}</h2>
       <div className="future">
         {[
           ['Rhythm guitar', 'Upstrokes, syncopation and muted strums over a backing track.'],
@@ -319,8 +337,8 @@ export function Library({
           ['Lead guitar', 'Bends, slides, vibrato, ear training and improvising over a backing track.'],
         ].map(([label, text]) => (
           <div key={label} className="card">
-            <h3>{label}</h3>
-            <p>{text}</p>
+            <h3>{tr(label)}</h3>
+            <p>{tr(text)}</p>
           </div>
         ))}
       </div>
@@ -339,6 +357,8 @@ export function Instructions({
   close: () => void
   playNote: (midi: number, row: number) => void
 }) {
+  const tr = useText()
+
   const notes = song.notes.filter((n, i, all) => all.findIndex((x) => x.midi === n.midi) === i)
   const [selected, set] = useState(0)
   const n = notes[selected]
@@ -350,7 +370,7 @@ export function Instructions({
   const shape = shapes[selected]
   return (
     <>
-      <p>{song.goal}</p>
+      <p>{tr(song.goal)}</p>
       {shape ? (
         <div className="study">
           <div className="note-options">
@@ -371,29 +391,31 @@ export function Instructions({
           <div className="hear-shape">
             {song.hold === 'Em' && (
               <button className="link" onClick={() => playChord('A+D')}>
-                Hear A+D
+                {tr('Hear A+D')}
               </button>
             )}
             <button className="link" onClick={() => playChord(shape)}>
               <Volume2 size={16} />
-              Hear strum
+              {tr('Hear strum')}
             </button>
             <button className="link" onClick={() => playChord(shape, true)}>
-              String by string
+              {tr('String by string')}
             </button>
           </div>
           <p>
-            {song.groove === 'riff'
-              ? 'Use short downstrokes on the three numbered strings. Skip the × strings. A 5 after a chord name means a power chord. The gold arrows mark accents.'
-              : song.groove
-                ? '↓ Brush down from the bass. ↑ Brush up from high e. Accent the gold arrows. The mic checks the chord and timing, so follow the arrows to practice direction.'
-                : song.hold === 'Em'
-                  ? 'Keep both fingers down. The small diagram shows finger numbers. The scrolling numbers are frets. A+D means play only those two strings together. Em means strum all six.'
-                  : song.grips
-                    ? 'Hold one shape per bar and pick only the highlighted string. Choose a chord above to hear it.'
-                    : song.hold
-                      ? 'Hold the shape throughout. Diagram numbers show fingers. Scrolling numbers show frets. Repeated finger numbers on the same fret mean a barre.'
-                      : 'Strum once per vertical stack, from thick to thin. The mic checks the bass and chord tones, not each finger.'}
+            {tr(
+              song.groove === 'riff'
+                ? 'Use short downstrokes on the three numbered strings. Skip the × strings. A 5 after a chord name means a power chord. The gold arrows mark accents.'
+                : song.groove
+                  ? '↓ Brush down from the bass. ↑ Brush up from high e. Accent the gold arrows. The mic checks the chord and timing, so follow the arrows to practice direction.'
+                  : song.hold === 'Em'
+                    ? 'Keep both fingers down. The small diagram shows finger numbers. The scrolling numbers are frets. A+D means play only those two strings together. Em means strum all six.'
+                    : song.grips
+                      ? 'Hold one shape per bar and pick only the highlighted string. Choose a chord above to hear it.'
+                      : song.hold
+                        ? 'Hold the shape throughout. Diagram numbers show fingers. Scrolling numbers show frets. Repeated finger numbers on the same fret mean a barre.'
+                        : 'Strum once per vertical stack, from thick to thin. The mic checks the bass and chord tones, not each finger.',
+            )}
           </p>
         </div>
       ) : (
@@ -415,12 +437,13 @@ export function Instructions({
           <div className="guide">
             <Fretboard note={n} />
             <div className="finger-info">
-              <b>{fingers[n.fret]}</b>
+              <b>{tr(fingers[n.fret])}</b>
               <p>
-                String {n.row + 1} ({strings[n.row]}) · Fret {n.fret}
+                {tr('String')} {n.row + 1} ({strings[n.row]}
+                {tr(') · Fret')} {n.fret}
               </p>
               <button className="link" onClick={() => playNote(n.midi, n.row)}>
-                <Volume2 size={16} /> Hear note
+                <Volume2 size={16} /> {tr('Hear note')}
               </button>
             </div>
           </div>
@@ -428,11 +451,11 @@ export function Instructions({
       )}
       <ol>
         {song.tips.map((t, i) => (
-          <li key={i}>{t}</li>
+          <li key={i}>{tr(t)}</li>
         ))}
       </ol>
       <button className="action" onClick={close}>
-        Back to practice
+        {tr('Back to practice')}
       </button>
     </>
   )
@@ -449,6 +472,8 @@ export function Tuner({
   listen: () => void
   playNote: (midi: number, row: number) => void
 }) {
+  const tr = useText()
+
   const [manual, lock] = useState<number | null>(null)
   const target = manual ?? (reading ? nearestString(reading.midi) : 5)
   const midi = tuning[target]
@@ -468,30 +493,33 @@ export function Tuner({
   return (
     <div className="page tuner">
       <div className="page-head">
-        <h1>Guitar tuner</h1>
+        <h1>{tr('Guitar tuner')}</h1>
         <span>A4 = 440 Hz</span>
       </div>
-      <p>Standard tuning · Pluck one open string at a time and let it ring.</p>
+      <p>{tr('Standard tuning · Pluck one open string at a time and let it ring.')}</p>
       <div className="card tuner-body">
         <div className="auto">
           <button className="outline" aria-pressed={manual === null} onClick={() => lock(null)}>
-            {manual === null && <Check size={16} />}Auto detect
+            {manual === null && <Check size={16} />}
+            {tr('Auto detect')}
           </button>
         </div>
         <div className={'tune-note ' + (good ? 'good' : '')}>
-          {!reading && manual === null ? '—' : noteName(midi)}
+          {tr(!reading && manual === null ? '—' : noteName(midi))}
         </div>
         <div className="reading">
-          {reading
-            ? 'Heard ' +
-              noteName(reading.midi) +
-              ' · ' +
-              reading.frequency.toFixed(1) +
-              ' Hz · ' +
-              (cents > 0 ? '+' : '') +
-              cents +
-              ' cents'
-            : 'Waiting for a note'}
+          {tr(
+            reading
+              ? 'Heard ' +
+                  noteName(reading.midi) +
+                  ' · ' +
+                  reading.frequency.toFixed(1) +
+                  ' Hz · ' +
+                  (cents > 0 ? '+' : '') +
+                  cents +
+                  ' cents'
+              : 'Waiting for a note',
+          )}
         </div>
         <div className="gauge">
           {Array.from({ length: 51 }, (_, i) => (
@@ -511,11 +539,11 @@ export function Tuner({
           <span>0</span>
           <span>+50</span>
         </div>
-        <h2 className={good ? 'good' : ''}>{label}</h2>
+        <h2 className={good ? 'good' : ''}>{tr(label)}</h2>
         {!mic && (
           <button className="action" onClick={listen}>
             <Mic size={18} />
-            Enable microphone
+            {tr('Enable microphone')}
           </button>
         )}
         <div className="targets">
@@ -525,7 +553,9 @@ export function Tuner({
               aria-pressed={(!!reading || manual !== null) && target === i}
               onClick={() => lock(i)}
             >
-              <small>String {i + 1}</small>
+              <small>
+                {tr('String')} {i + 1}
+              </small>
               <b>{noteName(tuning[i])}</b>
               <small>{hz(tuning[i]).toFixed(1)} Hz</small>
             </button>
@@ -533,12 +563,13 @@ export function Tuner({
         </div>
         <button className="link" onClick={() => playNote(midi, target)}>
           <Ear size={17} />
-          Play {noteName(midi)} reference
+          {tr('Play')} {noteName(midi)} {tr('reference')}
         </button>
       </div>
       <p>
-        Choose a string to lock its target pitch. Turn the tuning peg in small steps and pluck again.
-        Stop if the string feels unusually tight. Use headphones for reference tones.
+        {tr(
+          'Choose a string to lock its target pitch. Turn the tuning peg in small steps and pluck again. Stop if the string feels unusually tight. Use headphones for reference tones.',
+        )}
       </p>
     </div>
   )

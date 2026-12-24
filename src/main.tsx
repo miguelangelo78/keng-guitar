@@ -1,3 +1,4 @@
+import { LanguageProvider, LanguageButton, useText } from './locale'
 import { appName } from './brand'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -43,6 +44,8 @@ function save(key: string, value: unknown) {
   }
 }
 function App() {
+  const tr = useText()
+
   const [page, showPage] = useState<Page>('Practice')
   const [modal, show] = useState<Modal | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -491,7 +494,7 @@ function App() {
     else dialog.current?.close()
   }, [modal])
   useEffect(() => {
-    document.title = `${appName} · ${page}`
+    document.title = `${appName} · ${tr(page)}`
     const handle = (e: KeyboardEvent) => {
       if (modal || page !== 'Practice') return
       if (e.key === 'Escape') expand(false)
@@ -537,16 +540,18 @@ function App() {
                   onClick={() => navigate(label)}
                 >
                   <Icon />
-                  {label}
+                  {tr(label)}
                 </button>
               )
             })}
           </nav>
           <div className="tools">
+            <LanguageButton />
             <button className={'mic ' + (mic ? 'online' : '')} onClick={() => open('setup')}>
-              {mic ? <Mic /> : <MicOff />}Mic {mic ? 'on' : 'off'}
+              {mic ? <Mic /> : <MicOff />}
+              {tr('Mic')} {tr(mic ? 'on' : 'off')}
             </button>
-            <button title="Settings" aria-label="Settings" onClick={() => open('settings')}>
+            <button title={tr('Settings')} aria-label={tr('Settings')} onClick={() => open('settings')}>
               <Settings size={21} />
             </button>
           </div>
@@ -644,8 +649,8 @@ function App() {
         {modal && (
           <div className="dialog-inner">
             <div className="section-head">
-              <h2 id="heading">{titles[modal]}</h2>
-              <button aria-label="Close" onClick={close}>
+              <h2 id="heading">{tr(titles[modal])}</h2>
+              <button aria-label={tr('Close')} onClick={close}>
                 <X size={21} />
               </button>
             </div>
@@ -669,8 +674,8 @@ function App() {
               lessons.map((s, i) => (
                 <button className="choice" key={i} onClick={() => choose(i)}>
                   <small>{number(i + 1)}</small>
-                  {s.title}
-                  {s.songPart && ' · ' + s.songPart}
+                  {tr(s.title)}
+                  {tr(s.songPart && ' · ' + s.songPart)}
                   <ChevronRight size={18} />
                 </button>
               ))}
@@ -678,12 +683,14 @@ function App() {
               <>
                 {selfPaced && (
                   <p>
-                    Wait for me gives you unlimited time to start. Chord grace applies in both modes.
+                    {tr(
+                      'Wait for me gives you unlimited time to start. Chord grace applies in both modes.',
+                    )}
                   </p>
                 )}
                 <div className="timing-control">
                   <label htmlFor="chord-grace">
-                    Chord grace
+                    {tr('Chord grace')}
                     <span>{grace} ms</span>
                   </label>
                   <input
@@ -694,7 +701,7 @@ function App() {
                     step={chordGrace.step}
                     value={grace}
                     aria-describedby="grace-help"
-                    aria-valuetext={grace + ' milliseconds'}
+                    aria-valuetext={tr(grace + ' milliseconds')}
                     style={
                       {
                         '--progress':
@@ -707,19 +714,19 @@ function App() {
                     }}
                   />
                   <div>
-                    <span>Quick strum</span>
-                    <span>Slow strum</span>
+                    <span>{tr('Quick strum')}</span>
+                    <span>{tr('Slow strum')}</span>
                   </div>
                   <p id="grace-help">
-                    Take up to {grace} ms to play the strings of one chord or A+D. Let them ring
-                    together. In Play along, only the first string needs to start inside the timing
-                    window. Closely spaced strums shorten the grace period to leave room for the next
-                    stroke.
+                    {tr('Take up to')} {grace}{' '}
+                    {tr(
+                      'ms to play the strings of one chord or A+D. Let them ring together. In Play along, only the first string needs to start inside the timing window. Closely spaced strums shorten the grace period to leave room for the next stroke.',
+                    )}
                   </p>
                 </div>
                 <div className="timing-control">
                   <label htmlFor="timing">
-                    Timing window
+                    {tr('Timing window')}
                     <span>±{Math.round(seconds * tolerance * 10)} ms</span>
                   </label>
                   <input
@@ -730,7 +737,9 @@ function App() {
                     step={timing.step}
                     value={timingPercent}
                     aria-describedby="timing-help"
-                    aria-valuetext={Math.round(seconds * tolerance * 10) + ' milliseconds early or late'}
+                    aria-valuetext={tr(
+                      Math.round(seconds * tolerance * 10) + ' milliseconds early or late',
+                    )}
                     style={
                       {
                         '--progress':
@@ -743,13 +752,13 @@ function App() {
                     }}
                   />
                   <div>
-                    <span>Precise</span>
-                    <span>Forgiving</span>
+                    <span>{tr('Precise')}</span>
+                    <span>{tr('Forgiving')}</span>
                   </div>
                   <p id="timing-help">
-                    Play while the number has a white outline. At {Math.round(song.bpm * speed)} BPM you
-                    can play up to {Math.round(seconds * tolerance * 10)} ms early or late. Closely
-                    spaced notes split the gap halfway.
+                    {tr('Play while the number has a white outline. At')} {Math.round(song.bpm * speed)}{' '}
+                    {tr('BPM you can play up to')} {Math.round(seconds * tolerance * 10)}{' '}
+                    {tr('ms early or late. Closely spaced notes split the gap halfway.')}
                   </p>
                 </div>
                 {[
@@ -790,7 +799,7 @@ function App() {
                     aria-checked={Boolean(on)}
                     onClick={toggle as () => void}
                   >
-                    {String(label)}
+                    {tr(String(label))}
                     <span className="switch" />
                   </button>
                 ))}
@@ -801,11 +810,11 @@ function App() {
                     show('loop')
                   }}
                 >
-                  {loop ? 'Edit loop' : 'Loop section'}
+                  {tr(loop ? 'Edit loop' : 'Loop section')}
                   <ChevronRight size={18} />
                 </button>
                 <button className="choice" onClick={() => show('basics')}>
-                  How to play
+                  {tr('How to play')}
                   <ChevronRight size={18} />
                 </button>
               </>
@@ -814,62 +823,68 @@ function App() {
               <>
                 <ol>
                   <li>
-                    Rest the guitar on your thigh with the neck slightly raised. Tune all six open
-                    strings in the Tuner tab before your first lesson.
+                    {tr(
+                      'Rest the guitar on your thigh with the neck slightly raised. Tune all six open strings in the Tuner tab before your first lesson.',
+                    )}
                   </li>
                   <li>
-                    Read the six lines like guitar tabs. The thinnest string (high e) is on top. The
-                    thickest string (low E) is at the bottom.
+                    {tr(
+                      'Read the six lines like guitar tabs. The thinnest string (high e) is on top. The thickest string (low E) is at the bottom.',
+                    )}
                   </li>
                   <li>
-                    Each number tells you which fret to press. For 0, leave the string open. Use index,
-                    middle and ring fingers for frets 1, 2 and 3 in single-note exercises. For chords,
-                    follow the finger numbers on the diagram.
+                    {tr(
+                      'Each number tells you which fret to press. For 0, leave the string open. Use index, middle and ring fingers for frets 1, 2 and 3 in single-note exercises. For chords, follow the finger numbers on the diagram.',
+                    )}
                   </li>
                   <li>
-                    Choose Wait for me and press Play to practice one step at a time with the mic. Drag
-                    the small tab below the track to jump to any step. Pluck again for repeated notes.
+                    {tr(
+                      'Choose Wait for me and press Play to practice one step at a time with the mic. Drag the small tab below the track to jump to any step. Pluck again for repeated notes.',
+                    )}
                   </li>
                   <li>
-                    In Play along, preview the melody, then enable the mic and press Play. Pluck once
-                    while each number has a white outline. Adjust the timing window in Settings for more
-                    room. Let it ring for the length of its tail.
+                    {tr(
+                      'In Play along, preview the melody, then enable the mic and press Play. Pluck once while each number has a white outline. Adjust the timing window in Settings for more room. Let it ring for the length of its tail.',
+                    )}
                   </li>
                   <li>
-                    At A+D, pluck the A and D strings together. For other stacks, follow ↓ down or ↑ up.
-                    Skip strings marked ×. Chord lessons check the bass and chord tones together. Review
-                    the shape in View lesson.
+                    {tr(
+                      'At A+D, pluck the A and D strings together. For other stacks, follow ↓ down or ↑ up. Skip strings marked ×. Chord lessons check the bass and chord tones together. Review the shape in View lesson.',
+                    )}
                   </li>
                   <li>
-                    Each correctly timed pitch earns 100 points. Misses and wrong pitches break your
-                    streak. Accuracy is the percentage of notes you hit. The mic cannot tell which finger
-                    or string produced a pitch.
+                    {tr(
+                      'Each correctly timed pitch earns 100 points. Misses and wrong pitches break your streak. Accuracy is the percentage of notes you hit. The mic cannot tell which finger or string produced a pitch.',
+                    )}
                   </li>
                 </ol>
                 <button className="action" onClick={() => choose(0)}>
-                  Start with open strings
+                  {tr('Start with open strings')}
                 </button>
               </>
             )}
             {modal === 'setup' && (
               <>
                 <p>
-                  {page === 'Games'
-                    ? mic
-                      ? 'Your microphone is active. Disconnecting pauses your game.'
-                      : 'Enable your mic to play and earn stars. Audio is analyzed on this device and never saved or uploaded.'
-                    : mic
-                      ? 'Your microphone is active. Turning it off resets the current attempt.'
-                      : selfPaced && page === 'Practice'
-                        ? 'Wait for me needs your microphone. Play the highlighted note or chord to advance. Take as long as you like. Audio stays on this device.'
-                        : 'Enable your mic to tune your guitar and score notes and supported open chords as you play. Audio is analyzed on this device and is never saved or uploaded.'}
+                  {tr(
+                    page === 'Games'
+                      ? mic
+                        ? 'Your microphone is active. Disconnecting pauses your game.'
+                        : 'Enable your mic to play and earn stars. Audio is analyzed on this device and never saved or uploaded.'
+                      : mic
+                        ? 'Your microphone is active. Turning it off resets the current attempt.'
+                        : selfPaced && page === 'Practice'
+                          ? 'Wait for me needs your microphone. Play the highlighted note or chord to advance. Take as long as you like. Audio stays on this device.'
+                          : 'Enable your mic to tune your guitar and score notes and supported open chords as you play. Audio is analyzed on this device and is never saved or uploaded.',
+                  )}
                 </p>
                 {page !== 'Games' && !(selfPaced && page === 'Practice') && (
                   <>
                     <p className="hint">
                       <Headphones size={22} />
-                      The guide is muted during scoring so the mic won’t hear the answers. Turn it on
-                      only if you’re wearing headphones.
+                      {tr(
+                        'The guide is muted during scoring so the mic won’t hear the answers. Turn it on only if you’re wearing headphones.',
+                      )}
                     </p>
                     <button
                       className="choice"
@@ -877,7 +892,7 @@ function App() {
                       aria-checked={headphoneGuide}
                       onClick={() => setHeadphoneGuide(!headphoneGuide)}
                     >
-                      Guide through headphones
+                      {tr('Guide through headphones')}
                       <span className="switch" />
                     </button>
                   </>
@@ -894,27 +909,30 @@ function App() {
                       : enableMic
                   }
                 >
-                  {waiting
-                    ? 'Waiting for permission…'
-                    : mic
-                      ? 'Turn off microphone'
-                      : 'Enable microphone'}
+                  {tr(
+                    waiting
+                      ? 'Waiting for permission…'
+                      : mic
+                        ? 'Turn off microphone'
+                        : 'Enable microphone',
+                  )}
                 </button>
               </>
             )}
             {modal === 'error' && (
               <>
-                <p>{error}</p>
+                <p>{tr(error)}</p>
                 <button className="action" onClick={close}>
-                  Close
+                  {tr('Close')}
                 </button>
               </>
             )}
             {modal === 'results' && (
               <>
                 <p>
-                  {song.title} · {selfPaced ? 'Wait for me' : Math.round(song.bpm * speed) + ' BPM'}
-                  {range && ' · Pass ' + (passes.done + 1)}
+                  {tr(song.title)} ·{' '}
+                  {tr(selfPaced ? 'Wait for me' : Math.round(song.bpm * speed) + ' BPM')}
+                  {tr(range && ' · Pass ' + (passes.done + 1))}
                 </p>
                 {selfPaced ? (
                   <>
@@ -922,12 +940,12 @@ function App() {
                       {summary.hits}/{song.notes.length}
                     </div>
                     <h3>
-                      {song.hold ? 'Steps' : strumming ? 'Chords' : 'Notes'} played · {retries}{' '}
-                      {retries === 1 ? 'retry' : 'retries'}
+                      {tr(song.hold ? 'Steps' : strumming ? 'Chords' : 'Notes')} {tr('played ·')}{' '}
+                      {retries} {tr(retries === 1 ? 'retry' : 'retries')}
                     </h3>
                     <p>
-                      Ready to try it in time? Play along starts from the beginning of{' '}
-                      {range ? 'your loop' : 'the song'}.
+                      {tr('Ready to try it in time? Play along starts from the beginning of')}{' '}
+                      {tr(range ? 'your loop' : 'the song')}.
                     </p>
                     <button
                       className="choice"
@@ -936,7 +954,7 @@ function App() {
                         show(null)
                       }}
                     >
-                      Switch to Play along
+                      {tr('Switch to Play along')}
                       <ChevronRight size={18} />
                     </button>
                   </>
@@ -944,19 +962,22 @@ function App() {
                   <>
                     <div className="result">{summary.accuracy}%</div>
                     <h3>
-                      {summary.hits * 100} points · Best streak {summary.best}
+                      {summary.hits * 100} {tr('points · Best streak')} {summary.best}
                     </h3>
                     <p>
-                      {summary.hits} correct · {summary.wrong} wrong · {summary.missed} missed
+                      {summary.hits} {tr('correct ·')} {summary.wrong} {tr('wrong ·')} {summary.missed}{' '}
+                      {tr('missed')}
                     </p>
                     <p>
-                      {summary.accuracy >= 90
-                        ? 'Try the next piece or increase the speed.'
-                        : 'Review the finger guide and try again at a slower speed.'}
+                      {tr(
+                        summary.accuracy >= 90
+                          ? 'Try the next piece or increase the speed.'
+                          : 'Review the finger guide and try again at a slower speed.',
+                      )}
                     </p>
                   </>
                 ) : (
-                  <p>Turn on your microphone to earn points and see your accuracy.</p>
+                  <p>{tr('Turn on your microphone to earn points and see your accuracy.')}</p>
                 )}
                 <button
                   className="action"
@@ -966,11 +987,11 @@ function App() {
                     else show(mic ? null : 'setup')
                   }}
                 >
-                  {mic ? 'Practice again' : 'Set up microphone'}
+                  {tr(mic ? 'Practice again' : 'Set up microphone')}
                 </button>
                 {range && (
                   <button className="choice" onClick={clearLoop}>
-                    Exit loop
+                    {tr('Exit loop')}
                     <ChevronRight size={18} />
                   </button>
                 )}
@@ -981,7 +1002,7 @@ function App() {
                     navigate('Lessons')
                   }}
                 >
-                  Browse lessons
+                  {tr('Browse lessons')}
                   <ChevronRight size={18} />
                 </button>
               </>
@@ -992,4 +1013,8 @@ function App() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <LanguageProvider>
+    <App />
+  </LanguageProvider>,
+)

@@ -1,3 +1,4 @@
+import { useText } from './locale'
 import { arrow } from './rhythm'
 import { useState } from 'react'
 import { Repeat2 } from 'lucide-react'
@@ -25,6 +26,8 @@ export function LoopEditor({
   apply: (section: Section, speed: number, stop: boolean) => void
   clear: () => void
 }) {
+  const tr = useText()
+
   const { notes } = song
   const max = notes.length - 1
   const cursor = Math.max(
@@ -62,15 +65,15 @@ export function LoopEditor({
   return (
     <>
       <p>
-        {song.title} · Select the first and last{' '}
-        {song.hold ? 'steps' : notes[0].chord ? 'strums' : 'notes'} to repeat.
+        {tr(song.title)} {tr('· Select the first and last')}{' '}
+        {tr(song.hold ? 'steps' : notes[0].chord ? 'strums' : 'notes')} {tr('to repeat.')}
       </p>
       <div className="loop-choices">
         {[true, false].map((isStart) => (
           <label key={String(isStart)}>
-            {isStart ? 'A · Start' : 'B · End'}
+            {tr(isStart ? 'A · Start' : 'B · End')}
             <select
-              aria-label={isStart ? 'Loop start' : 'Loop end'}
+              aria-label={tr(isStart ? 'Loop start' : 'Loop end')}
               value={isStart ? first : last}
               onChange={(e) => {
                 const i = +e.target.value
@@ -86,7 +89,7 @@ export function LoopEditor({
             >
               {notes.map((_, i) => (
                 <option value={i} key={i}>
-                  {label(i)}
+                  {tr(label(i))}
                 </option>
               ))}
             </select>
@@ -97,8 +100,8 @@ export function LoopEditor({
         {notes.map((note, i) => (
           <button
             key={i}
-            title={label(i)}
-            aria-label={label(i)}
+            title={tr(label(i))}
+            aria-label={tr(label(i))}
             aria-pressed={i >= first && i <= last}
             onClick={() => select(i)}
             className={i === first || i === last ? 'boundary' : ''}
@@ -111,10 +114,12 @@ export function LoopEditor({
       </div>
       <div className="loop-hint">
         <span>
-          {choosingEnd
-            ? 'Choose the last one'
-            : last - first + 1 + (song.hold ? ' steps' : notes[0].chord ? ' strums' : ' notes')}{' '}
-          {!selfPaced && ' · ' + (length * seconds).toFixed(1) + 's'}
+          {tr(
+            choosingEnd
+              ? 'Choose the last one'
+              : last - first + 1 + (song.hold ? ' steps' : notes[0].chord ? ' strums' : ' notes'),
+          )}{' '}
+          {tr(!selfPaced && ' · ' + (length * seconds).toFixed(1) + 's')}
         </span>
         <button
           className="link"
@@ -124,15 +129,15 @@ export function LoopEditor({
             selectEnd(false)
           }}
         >
-          Whole song
+          {tr('Whole song')}
         </button>
       </div>
       {selfPaced ? (
-        <p>Play each highlighted target correctly to advance. The loop repeats at your pace.</p>
+        <p>{tr('Play each highlighted target correctly to advance. The loop repeats at your pace.')}</p>
       ) : (
         <>
           <div className="loop-hint">
-            <b>Playback speed</b>
+            <b>{tr('Playback speed')}</b>
             <span>{Math.round(song.bpm * rate)} BPM</span>
           </div>
           <div className="rates">
@@ -143,25 +148,25 @@ export function LoopEditor({
             ))}
           </div>
           <p>
-            From {formatTime(notes[first].beat * seconds)} to{' '}
-            {formatTime((notes[last].beat + notes[last].length) * seconds)} at this speed. The count-in
-            runs once if enabled.
+            {tr('From')} {formatTime(notes[first].beat * seconds)} {tr('to')}{' '}
+            {formatTime((notes[last].beat + notes[last].length) * seconds)}{' '}
+            {tr('at this speed. The count-in runs once if enabled.')}
           </p>
         </>
       )}
       {mic && (
         <button className="choice" role="switch" aria-checked={stop} onClick={() => onStop(!stop)}>
-          Stop after a perfect pass
+          {tr('Stop after a perfect pass')}
           <span className="switch" />
         </button>
       )}
       <button className="action" onClick={() => apply({ first, last }, rate, mic && stop)}>
         <Repeat2 size={19} />
-        Start loop
+        {tr('Start loop')}
       </button>
       {range && (
         <button className="choice" onClick={clear}>
-          Exit loop
+          {tr('Exit loop')}
         </button>
       )}
     </>

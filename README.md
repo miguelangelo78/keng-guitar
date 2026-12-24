@@ -2,6 +2,10 @@
 
 A local browser app for learning standard six-string guitar. Includes a tuner, section loops and 148 practice tracks covering melodies, technique, open chords, barre chords, traditional songs and metal riffs.
 
+Choose **ไทย** in the header for Thai or **EN** for English. The browser remembers your choice. Both languages share the same lesson progress, scores and settings. Song and game titles, note names and chord symbols stay in their original form.
+
+กด **ไทย** ที่แถบด้านบนเพื่อเปลี่ยนเป็นภาษาไทย หรือกด **EN** เพื่อกลับไปใช้ภาษาอังกฤษ เบราว์เซอร์จะจำภาษาที่เลือกไว้ คุณสามารถฝึกต่อจากจุดเดิมได้โดยไม่เสียคะแนนหรือการตั้งค่า
+
 ## Start locally
 
 Use Node.js 20 or newer and npm.
@@ -125,9 +129,10 @@ npm run test:sections
 npm run test:wait
 npm run test:songs
 npm run test:games
+npm run test:locale
 ```
 
-The browser suites use installed Google Chrome and expect the app at http://127.0.0.1:5173/. They test speaker leakage, scoring, looping, seeking, self-paced practice, chord changes, song pagination, layered playback, rapid strums, song tempo, game controls and level progression with synthetic microphone input in isolated profiles. No actual mic permission is requested.
+The browser suites use installed Google Chrome and expect the app at http://127.0.0.1:5173/. They test speaker leakage, scoring, looping, seeking, self-paced practice, chord changes, song pagination, layered playback, rapid strums, song tempo, game controls, level progression, Thai and English navigation and saved progress with synthetic microphone input in isolated profiles. No actual mic permission is requested.
 
 ## Learning milestones
 
